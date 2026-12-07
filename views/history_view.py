@@ -23,7 +23,8 @@ class HistoriaView(ft.View, utils.ZaznaczanieGrupowe):
             page, f"Historia: {z_nazwa}", "/",
             akcje_dodatkowe=[utils.przycisk_synchronizacji(page, utils.funkcja_szybkiej_synchronizacji(page, self.state.auto_id, f"/historia/{z_id}"))] if wspolny_id else None
         )
-        fab = utils.fab_animowany(ft.Icons.ADD, lambda e: utils.przejdz(self._page, f"/wpis/nowy/{z_id}"))
+        fab = (utils.fab_animowany(ft.Icons.ADD, lambda e: utils.przejdz(self._page, f"/wpis/nowy/{z_id}"))
+               if db.czy_moge_dodawac(state.auto_id) else None)
 
         # --- ZMIENNE DLA GRUPOWEGO USUWANIA ---
         self.tryb_zaznaczania = False
@@ -139,6 +140,9 @@ class HistoriaView(ft.View, utils.ZaznaczanieGrupowe):
                                 "akcja": lambda: utils.przejdz(self._page, "/do-zrobienia/wykonane")} \
                         if h_id in z_listy else None
                     if w_id:
+                        # Kto może poprawić wizytę, trafia prosto do niej; podgląd — na listę wizyt.
+                        moze_wizyte = utils.wolno_zmieniac_rekord(self.state.auto_id, "wizyty", w_id)
+                        trasa_wizyty = f"/wizyty/edytuj/{w_id}" if moze_wizyte else "/wizyty"
                         utils.pokaz_menu_kontekstowe(self._page, "Wpis z wizyty zbiorczej", utils.odsiej_akcje(
                             self.state.auto_id, [
                                 utils.pozycja_menu_notatki(
@@ -149,8 +153,9 @@ class HistoriaView(ft.View, utils.ZaznaczanieGrupowe):
                                  "tekst": "Zmień gwarancję tej pozycji" if h_id in gwarancje else "Gwarancja tej pozycji",
                                  "akcja": lambda: utils.dialog_gwarancji_wpisu(
                                      self._page, h_id, lambda: utils.przejdz(self._page, f"/historia/{z_id}"))},
-                                {"ikona": ft.Icons.OPEN_IN_NEW, "tekst": "Edytuj w „Wizyty w warsztacie”", "czyta": True,
-                                 "akcja": lambda: utils.przejdz(self._page, "/wizyty")},
+                                {"ikona": ft.Icons.OPEN_IN_NEW, "czyta": True,
+                                 "tekst": "Edytuj wizytę w warsztacie" if moze_wizyte else "Pokaż w „Wizyty w warsztacie”",
+                                 "akcja": lambda: utils.przejdz(self._page, trasa_wizyty)},
                                 do_listy,
                             ], "historia", h_id,
                         ))

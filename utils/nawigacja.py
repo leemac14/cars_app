@@ -133,7 +133,7 @@ EKRANY = [
 
     # Skrzynka paragonów sfotografowanych na później (M-08). Opis i słowa bez
     # „koszt” i „oc” — wyszukiwarka ma dla nich swoje ekrany.
-    {"id": "do-wpisania", "tytul": "Do wpisania", "opis": "Paragony sfotografowane na później — wpisz je w wolnej chwili",
+    {"id": "do-wpisania", "tytul": "Do wpisania", "opis": "Paragony sfotografowane na później",
      "ikona": ft.Icons.PENDING_ACTIONS, "grupa": "koszty", "trasa": "/do-wpisania",
      "slowa": ["paragon", "paragony", "zdjęcie paragonu", "szkic", "szkice", "kolejka", "na później",
                "aparat", "migawka", "faktura", "rachunek", "galeria"]},

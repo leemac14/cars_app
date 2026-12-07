@@ -83,12 +83,14 @@ class MiksinZakladkiStatystyki:
         if self.state.stat_podzakladka == 0:
             statystyki_energii = db.pobierz_statystyki_energii(self.state.auto_id)
             dwuzrodlowy = len(statystyki_energii) > 1
+            tylko_prad = db.czy_pojazd_elektryczny(self.state.auto_id)
 
             self.elementy.extend([
                 utils.naglowek_analizy(ft.Icons.PIE_CHART, "Podsumowanie kosztów"),
                 kafel(ft.Icons.ATTACH_MONEY, "Całkowity koszt", f"{utils.formatuj_liczba(razem)} {utils.symbol_waluty()}", ft.Colors.RED_700),  # paleta: tożsamość — kolor kategorii kosztu
                 ft.Row([
-                    kafel(ft.Icons.LOCAL_GAS_STATION, "Na energię" if dwuzrodlowy else "Na paliwo",
+                    kafel(ft.Icons.LOCAL_GAS_STATION,
+                          "Na energię" if dwuzrodlowy else "Na prąd" if tylko_prad else "Na paliwo",
                           f"{utils.formatuj_liczba(pal)} {utils.symbol_waluty()}", ft.Colors.BLUE_700, expand=1),
                     kafel(ft.Icons.BUILD, "Na serwis", f"{utils.formatuj_liczba(serw)} {utils.symbol_waluty()}", ft.Colors.ORANGE_700, expand=1),  # paleta: tożsamość — kolor kategorii kosztu
                 ], spacing=10),
@@ -107,8 +109,8 @@ class MiksinZakladkiStatystyki:
             for stat in statystyki_energii:
                 czy_prad = stat["rodzaj"] == db.ENERGIA_PRAD
                 etyk = stat["etykiety"]
-                tytul_sekcji = (f"Wskaźniki — {stat['etykieta'].lower()}"
-                                if dwuzrodlowy else "Wskaźniki i paliwo")
+                tytul_sekcji = (f"Wskaźniki — {stat['etykieta'].lower()}" if dwuzrodlowy
+                                else "Wskaźniki i prąd" if czy_prad else "Wskaźniki i paliwo")
                 ikona_sekcji = ft.Icons.EV_STATION if czy_prad else ft.Icons.INSIGHTS
 
                 self.elementy.append(utils.naglowek_analizy(ikona_sekcji, tytul_sekcji))
@@ -407,6 +409,7 @@ class MiksinZakladkiStatystyki:
                 self._page, "Budżety", ft.Icons.SAVINGS, zawartosc_budzetu, ft.Colors.GREEN_700))  # paleta: tożsamość — akcent sekcji
 
         elif self.state.stat_podzakladka == 2:
+            etyk_tabel = db.etykiety_paliwa(db.czy_pojazd_elektryczny(self.state.auto_id))
             zdarzenia = []
             for t in tankowania:
                 zdarzenia.append((t.get('data'), float(t.get('kwota') or 0.0), 0.0, 0.0, float(t.get('litry') or 0.0)))
@@ -469,7 +472,8 @@ class MiksinZakladkiStatystyki:
                 ]
                 if litry_w > 0:
                     tresc.append(ft.Text(
-                        f"Zatankowano {utils.formatuj_liczba(litry_w, 1)} L  •  śr. {utils.formatuj_liczba(sr_cena_w)} {utils.symbol_waluty()}/l",
+                        f"{etyk_tabel['suma_ilosci']} {utils.formatuj_liczba(litry_w, 1)} {etyk_tabel['jednostka']}  •  "
+                        f"śr. {utils.formatuj_liczba(sr_cena_w)} {utils.symbol_waluty()}/{etyk_tabel['jednostka'].lower()}",
                         size=12, color=ft.Colors.PRIMARY
                     ))
 

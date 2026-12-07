@@ -508,7 +508,7 @@ def test_podglad_nie_prowadzi_do_formularzy(baza):
     widok = ekran(auto_id)
     dzialania = {p["rodzaj"]: (widok._trasa(p), widok._obsluga(p) is not None) for p in widok.os["pozycje"]}
     assert dzialania["dokument"] == ("/pojazd", True)
-    assert dzialania["podzespol"] == (None, False)
+    assert dzialania["podzespol"][0].startswith("/historia/") and dzialania["podzespol"][1] is True
     assert dzialania["cykliczny"][1] is False
 
 

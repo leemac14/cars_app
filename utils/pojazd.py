@@ -19,7 +19,7 @@ from .zgodnosc import ustaw_blad
 from .wyglad import powierzchnia, tlo_stanu, tlo_toru
 from .dialogi import otworz_dialog, otworz_dno, pokaz_komunikat, pokaz_komunikat_cofnij, potwierdz, przejdz, zamknij_dialog, zamknij_dno
 from .zdrowie_danych import kolor_zdrowia, liczba_do_sprawdzenia, sklad_zdrowia_danych
-from .sync_ui import wypchnij_w_tle
+from .sync_ui import odmowa_podgladu, wypchnij_w_tle
 from .formularze import pole_daty, sprawdz_podejrzany_przebieg, styl_pola
 from .notatki import pole_notatki, zapisz_notatke_z_formularza
 from .wykresy import kolor_kondycji_plynny
@@ -526,6 +526,7 @@ def pasek_terminu(page: ft.Page, termin, pelny=True, scena=None):
 IKONY_ODLICZAN = {
     **IKONY_DOKUMENTOW,
     "podzespol": ft.Icons.HANDYMAN,
+    "do_zrobienia": ft.Icons.CHECKLIST_RTL,
     "gwarancja_naprawy": ft.Icons.GPP_GOOD,
     "przebieg": ft.Icons.FLAG,
     **IKONY_UMOW_RAT,
@@ -605,6 +606,9 @@ def dialog_odczytu_przebiegu(page: ft.Page, auto_id, odczyt=None, po_zapisie=Non
     pobierz_pelna_historie_przebiegu — edycja WŁASNEGO odczytu. W utils, bo wołają je
     „Historia licznika” i kafelek kokpitu. `po_zapisie` dostaje kontrolę po udanym
     zapisie."""
+    # Jedno miejsce dla wszystkich wejść (plus, kafelek, nagłówek): podgląd nie zapisuje odczytów.
+    if odmowa_podgladu(page, auto_id):
+        return
     edycja = odczyt is not None
     domyslna_data = odczyt["data"] if edycja else datetime.now().strftime("%d.%m.%Y")
     # Licznik w km, jak w bazie; pole pokazuje go w jednostce z Ustawień,

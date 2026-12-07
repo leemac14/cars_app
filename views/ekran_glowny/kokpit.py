@@ -1311,9 +1311,11 @@ class MiksinKokpitu:
             )
 
         def widget_akcja_tankowanie():
-            return kafel_akcji(ft.Icons.LOCAL_GAS_STATION, "Tankowanie",
+            elektryczny = db.czy_pojazd_elektryczny(self.state.auto_id)
+            return kafel_akcji(ft.Icons.EV_STATION if elektryczny else ft.Icons.LOCAL_GAS_STATION,
+                               "Ładowanie" if elektryczny else "Tankowanie",
                                lambda e: utils.przejdz(self._page, "/tankowanie/nowe"),
-                               "Nowy wpis tankowania")
+                               "Nowy wpis ładowania" if elektryczny else "Nowy wpis tankowania")
 
         def widget_akcja_paragon():
             """Kolejka „do wpisania” (M-08): przy dystrybutorze jedno dotknięcie

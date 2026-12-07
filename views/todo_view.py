@@ -83,6 +83,8 @@ class DoZrobieniaView(ft.View, utils.ZaznaczanieGrupowe):
         )
 
     def _fab_podzakladki(self):
+        if not db.czy_moge_dodawac(self.state.auto_id):
+            return None
         if self._podzakladka() == CHECKLISTY:
             return utils.fab_animowany(ft.Icons.ADD, lambda e: self._okno_edytora_checklisty(None))
         if self._podzakladka() == WYKONANE:
@@ -289,6 +291,8 @@ class DoZrobieniaView(ft.View, utils.ZaznaczanieGrupowe):
 
     def _buduj_checklisty(self, elementy):
         listy = db.pobierz_checklisty(self.state.auto_id)
+        # Podgląd ogląda listy: bez ptaszków, zerowania i dopisywania (menu sieje odsiej_akcje).
+        self.moge_checklisty = db.czy_moge_dodawac(self.state.auto_id)
 
         if not listy:
             elementy.append(utils.ekran_braku_danych(
@@ -308,12 +312,15 @@ class DoZrobieniaView(ft.View, utils.ZaznaczanieGrupowe):
         for lista in listy:
             elementy.append(self._karta_checklisty(lista))
 
-        elementy.append(ft.Row([
-            ft.TextButton("Nowa checklista", icon=ft.Icons.ADD,
-                          on_click=lambda e: self._okno_edytora_checklisty(None)),
-        ], alignment=ft.MainAxisAlignment.CENTER))
+        if self.moge_checklisty:
+            elementy.append(ft.Row([
+                ft.TextButton("Nowa checklista", icon=ft.Icons.ADD,
+                              on_click=lambda e: self._okno_edytora_checklisty(None)),
+            ], alignment=ft.MainAxisAlignment.CENTER))
 
     def _utworz_domyslna(self):
+        if utils.odmowa_podgladu(self._page, self.state.auto_id):
+            return
         db.utworz_domyslna_checkliste(self.state.auto_id)
         utils.przejdz(self._page, "/do-zrobienia")
 
@@ -344,7 +351,7 @@ class DoZrobieniaView(ft.View, utils.ZaznaczanieGrupowe):
         checkboxy = []
         for p in lista["pozycje"]:
             checkboxy.append(ft.Checkbox(
-                label=p["tresc"], value=p["odhaczone"],
+                label=p["tresc"], value=p["odhaczone"], disabled=not self.moge_checklisty,
                 on_change=lambda e, pid=p["id"]: przelacz(e, pid),
             ))
         odswiez_naglowek()
@@ -404,12 +411,12 @@ class DoZrobieniaView(ft.View, utils.ZaznaczanieGrupowe):
                 naglowek + [ft.Divider(height=10)] + ([utils.pole_wyboru(c) for c in checkboxy] or [
                     ft.Text("Ta lista nie ma jeszcze pozycji — dodaj je w edycji.",
                             size=12, italic=True, color=ft.Colors.ON_SURFACE_VARIANT)
-                ]) + [
+                ]) + ([
                     ft.Row([
                         ft.TextButton("Wyzeruj", icon=ft.Icons.RESTART_ALT, on_click=lambda e: wyzeruj()),
                         ft.TextButton("Odhacz wszystko", icon=ft.Icons.DONE_ALL, on_click=lambda e: odhacz_wszystko()),
                     ], alignment=ft.MainAxisAlignment.END, spacing=0),
-                ],
+                ] if self.moge_checklisty else []),
                 spacing=6,
             ),
         ))
@@ -418,6 +425,8 @@ class DoZrobieniaView(ft.View, utils.ZaznaczanieGrupowe):
         """Jeden edytor do tworzenia i edycji. Pozycje wpisuje się jako zwykły
         tekst, po jednej w linii — wklejenie listy z notatnika ma po prostu
         zadziałać, a nie wymagać dziesięciu kliknięć „dodaj pozycję”."""
+        if utils.odmowa_podgladu(self._page, self.state.auto_id):
+            return
         edycja = lista is not None
         e_nazwa = ft.TextField(
             label="Nazwa listy", value=str(lista["nazwa"]) if edycja else "",

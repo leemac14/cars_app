@@ -117,7 +117,8 @@ class FlotaView(ft.View):
             return pozycja["trasa"]
         if pozycja["rodzaj"] in ("dokument", "gwarancja_km"):
             return "/pojazd"
-        if pozycja["rodzaj"] in ("przebieg", "gwarancja_naprawy", "rata", "budzet", "skarbiec"):
+        if pozycja["rodzaj"] in ("przebieg", "gwarancja_naprawy", "rata", "budzet", "skarbiec", "podzespol",
+                                 "do_zrobienia"):
             return pozycja["trasa"]
         return None
 

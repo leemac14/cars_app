@@ -365,7 +365,8 @@ def _odpowiedz(state, klucz, dane, scena=None):
 
     if klucz == "spalanie":
         if not dane["punkty"] or dane["ostatnia"] is None:
-            return None, None, "Potrzeba co najmniej dwóch tankowań do pełna.", None
+            return None, None, ("Potrzeba co najmniej dwóch ładowań do pełna." if _czy_prad(getattr(state, "auto_id", None))
+                                else "Potrzeba co najmniej dwóch tankowań do pełna."), None
         trend = dane["trend"]
         if trend:
             wartosc_w = formatuj_spalanie(trend["srednia_ostatnia"], elektryczny=dane["prad"])

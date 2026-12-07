@@ -21,7 +21,7 @@ class PojazdView(ft.View):
                     ft.Icons.EDIT, icon_color=ft.Colors.PRIMARY, tooltip="Edytuj dane pojazdu",
                     on_click=lambda e: utils.przejdz(self._page, f"/auto/edytuj/{self.state.auto_id}"),
                 )
-            ] if state.auto_id else None,
+            ] if state.auto_id and not db.czy_tylko_podglad(state.auto_id) else None,
         )
 
         if not self.state.auto_id:
@@ -229,10 +229,7 @@ class PojazdView(ft.View):
                 ft.Text("Nie masz jeszcze wpisanych żadnych dat — OC, przeglądu, AC ani "
                         "assistance. To one napędzają powiadomienia i kondycję pojazdu.",
                         size=utils.FS["body"], color=ft.Colors.ON_SURFACE_VARIANT),
-                ft.FilledTonalButton("Uzupełnij daty", icon=ft.Icons.EVENT,
-                                     on_click=lambda e: utils.przejdz(
-                                         self._page, f"/auto/edytuj/{self.state.auto_id}")),
-            ]
+            ] + self._do_formularza("Uzupełnij daty", ft.Icons.EVENT)
             # Zapisana wcześniej notatka nie znika razem z datami polis.
             wiersz_oferty = self._wiersz_oferty(jest_polisa=False)
             if wiersz_oferty is not None:
@@ -381,9 +378,7 @@ class PojazdView(ft.View):
                     "pełny koszt posiadania — razem z utratą wartości, czyli największym "
                     "kosztem auta, którego nie widać w żadnym wpisie.",
                     size=utils.FS["body"], color=ft.Colors.ON_SURFACE_VARIANT),
-                 ft.FilledTonalButton("Uzupełnij dane zakupu", icon=ft.Icons.SELL,
-                                      on_click=lambda e: utils.przejdz(
-                                          self._page, f"/auto/edytuj/{self.state.auto_id}"))],
+                 ] + self._do_formularza("Uzupełnij dane zakupu", ft.Icons.SELL),
                 ft.Colors.AMBER_800,  # paleta: tożsamość — akcent sekcji
             )
 
@@ -726,9 +721,7 @@ class PojazdView(ft.View):
                          "w najgorszym możliwym momencie. Wpisz je raz, a będą pod ręką "
                          "— także dla drugiej osoby, jeśli auto jest współdzielone.",
                          size=utils.FS["body"], color=ft.Colors.ON_SURFACE_VARIANT),
-                 ft.FilledTonalButton("Uzupełnij ubezpieczenie", icon=ft.Icons.SHIELD,
-                                      on_click=lambda e: utils.przejdz(
-                                          self._page, f"/auto/edytuj/{self.state.auto_id}"))],
+                 ] + self._do_formularza("Uzupełnij ubezpieczenie", ft.Icons.SHIELD),
                 ft.Colors.TEAL_700,
             )
 
@@ -793,11 +786,19 @@ class PojazdView(ft.View):
 
     # ================= AKCJE =================
 
+    def _do_formularza(self, napis, ikona):
+        """Przycisk do formularza auta jako lista do doklejenia — podgląd dostaje pustą."""
+        if self.podglad:
+            return []
+        return [ft.FilledTonalButton(napis, icon=ikona, on_click=lambda e: utils.przejdz(
+            self._page, f"/auto/edytuj/{self.state.auto_id}"))]
+
     def _akcje(self):
-        return ft.Column([
+        return ft.Column(([
             ft.FilledButton("Edytuj dane pojazdu", icon=ft.Icons.EDIT, height=46, width=10000,
                             on_click=lambda e: utils.przejdz(
                                 self._page, f"/auto/edytuj/{self.state.auto_id}")),
+        ] if not self.podglad else []) + [
             ft.Row([
                 ft.FilledTonalButton("Paszport PDF", icon=ft.Icons.PICTURE_AS_PDF, expand=True,
                                      on_click=lambda e: utils.przejdz(self._page, "/eksport")),

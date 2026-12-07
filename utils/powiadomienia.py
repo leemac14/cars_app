@@ -13,6 +13,7 @@ from .wyglad import dol_bezpieczny, tlo_stanu
 from .dialogi import otworz_dialog, otworz_dno, pokaz_komunikat, potwierdz, przejdz, zamknij_dialog, zamknij_dno
 from .formularze import pole_daty, pole_wyboru, styl_dropdown, styl_pola
 from .magazyn import liczba_do_pola
+from .sync_ui import odmowa_podgladu
 from .pojazd import dialog_odczytu_przebiegu
 from .komponenty import znacznik_wykonania
 from .kopie import zrob_kopie_teraz
@@ -214,6 +215,8 @@ def pokaz_panel_powiadomien(page: ft.Page, state):
 
     def zaplac_cykliczny(wydatek_id, czy_koszt=True, kafelek=None, typ=None):
         def handler(e):
+            if odmowa_podgladu(page, state.auto_id):
+                return
             if typ == db.TYP_CYKLICZNY_OPONY and zmien_opony_z_przypomnienia(page, state, wydatek_id, po_zmianie):
                 return
             wynik = db.oznacz_zaplacony_wydatek_cykliczny(wydatek_id, state.auto_id)
@@ -540,6 +543,8 @@ def pokaz_panel_powiadomien(page: ft.Page, state):
                         ikona = IKONY_PLYNOW.get(p.get("plyn"), ft.Icons.WATER_DROP)
                     elif p["typ"] == "opony":
                         ikona = ft.Icons.TIRE_REPAIR
+                    elif p["typ"] == "do_zrobienia":
+                        ikona = ft.Icons.CHECKLIST_RTL
                     pozycje.append(ft.ListTile(
                         leading=ft.Icon(ikona, color=kolor),
                         title=tytul_pozycji(p),
@@ -597,6 +602,9 @@ def pokaz_panel_wydatkow_cyklicznych(page: ft.Page, state, po_zamknieciu=None):
             przejdz(page, trasa)
         return handler
 
+    # Podgląd ogląda listę i harmonogram; „Zapłacone”, edycja, usuwanie i dodawanie znikają.
+    moze_zmieniac = db.czy_moge_dodawac(state.auto_id)
+
     def odswiez():
         wpisy = db.pobierz_wydatki_cykliczne(state.auto_id)
         # Raty leasingu i kredytu z harmonogramem — podpis mówi, KTÓRA rata
@@ -641,7 +649,7 @@ def pokaz_panel_wydatkow_cyklicznych(page: ft.Page, state, po_zamknieciu=None):
                     leading=ft.Icon(ikona_wpisu_cyklicznego(typ, czy_koszt), color=kolor),
                     title=ft.Text(str(nazwa), weight="bold"),
                     subtitle=ft.Text(podtytul, size=12, color=kolor),
-                    trailing=ft.PopupMenuButton(items=[
+                    trailing=None if not moze_zmieniac else ft.PopupMenuButton(items=[
                         ft.PopupMenuItem(
                             content=ft.Row([ft.Icon(ft.Icons.CHECK_CIRCLE, color=ft.Colors.GREEN, size=18),
                                             ft.Text(etykieta_wykonania_cyklicznego(typ, czy_koszt))]),
@@ -667,10 +675,14 @@ def pokaz_panel_wydatkow_cyklicznych(page: ft.Page, state, po_zamknieciu=None):
                 ))
 
         pozycje.append(ft.Divider(height=1))
-        pozycje.append(ft.TextButton("Dodaj wydatek / przypomnienie", icon=ft.Icons.ADD, on_click=lambda e: formularz(None)))
-        pozycje.append(ft.TextButton("Dodaj leasing lub kredyt", icon=ft.Icons.ACCOUNT_BALANCE,
-                                     on_click=idz_do("/raty/nowa")))
-        if state.auto_id and not any(w[6] == db.TYP_CYKLICZNY_OPONY for w in wpisy):
+        if moze_zmieniac:
+            pozycje.append(ft.TextButton("Dodaj wydatek / przypomnienie", icon=ft.Icons.ADD,
+                                         on_click=lambda e: formularz(None)))
+            pozycje.append(ft.TextButton("Dodaj leasing lub kredyt", icon=ft.Icons.ACCOUNT_BALANCE,
+                                         on_click=idz_do("/raty/nowa")))
+        else:
+            pozycje.append(podpis(db.OPISY_ROL[db.ROLA_PODGLAD]))
+        if moze_zmieniac and state.auto_id and not any(w[6] == db.TYP_CYKLICZNY_OPONY for w in wpisy):
             # Skrót zamiast pustego pola: sezonowa zmiana opon ma ten sam okres
             # i tę samą nazwę u każdego, więc nie ma czego wpisywać ręcznie.
             def dodaj_opony(e):
@@ -717,26 +729,28 @@ def pokaz_panel_wydatkow_cyklicznych(page: ft.Page, state, po_zamknieciu=None):
             podtytul = (f"{formatuj_liczba(h['nastepna']['kwota'])} {symbol_waluty()} • "
                         f"{db.opis_postepu_umowy(umowa)} • {tekst_daty or umowa['nastepna_data']}")
         menu = []
-        if h["kompletna"] and not h["zakonczona"]:
+        if moze_zmieniac and h["kompletna"] and not h["zakonczona"]:
             menu.append(ft.PopupMenuItem(
                 content=ft.Row([ft.Icon(ft.Icons.CHECK_CIRCLE, color=KOLOR_STATUS["ok"], size=18),
                                 ft.Text(etykieta_wykonania_cyklicznego(umowa["typ"], True))]),
                 on_click=lambda e, wid=w_id: zaplac(wid, True),
             ))
-        menu += [
-            ft.PopupMenuItem(
-                content=ft.Row([ft.Icon(ft.Icons.TABLE_ROWS, size=18), ft.Text("Harmonogram")]),
-                on_click=idz_do("/raty"),
-            ),
-            ft.PopupMenuItem(
-                content=ft.Row([ft.Icon(ft.Icons.EDIT, size=18), ft.Text("Edytuj umowę")]),
-                on_click=idz_do(f"/raty/edytuj/{w_id}"),
-            ),
-            ft.PopupMenuItem(
-                content=ft.Row([ft.Icon(ft.Icons.DELETE, color=KOLOR_STATUS["destructive"], size=18), ft.Text("Usuń")]),
-                on_click=lambda e, wid=w_id: usun(wid),
-            ),
-        ]
+        menu.append(ft.PopupMenuItem(
+            content=ft.Row([ft.Icon(ft.Icons.TABLE_ROWS, size=18), ft.Text("Harmonogram")]),
+            on_click=idz_do("/raty"),
+        ))
+        if moze_zmieniac:
+            menu += [
+                ft.PopupMenuItem(
+                    content=ft.Row([ft.Icon(ft.Icons.EDIT, size=18), ft.Text("Edytuj umowę")]),
+                    on_click=idz_do(f"/raty/edytuj/{w_id}"),
+                ),
+                ft.PopupMenuItem(
+                    content=ft.Row([ft.Icon(ft.Icons.DELETE, color=KOLOR_STATUS["destructive"], size=18),
+                                    ft.Text("Usuń")]),
+                    on_click=lambda e, wid=w_id: usun(wid),
+                ),
+            ]
         return ft.ListTile(
             leading=ft.Icon(ikona_wpisu_cyklicznego(umowa["typ"], True), color=kolor),
             title=ft.Text(str(umowa["nazwa"]), weight="bold"),

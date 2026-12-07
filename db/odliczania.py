@@ -10,7 +10,8 @@ jest tylko pasek (część minionego okresu):
   okrągłej liczby;
 - leasing i kredyt — do ostatniej raty, pasek = część zapłaconych płatności
   (db/raty.py);
-- dokument ze skarbca z własną datą — od wystawienia, bez niej rok przed terminem."""
+- dokument ze skarbca z własną datą — od wystawienia, bez niej rok przed terminem;
+- pozycja „Do zrobienia” z terminem — od dnia dodania albo od licznika startowego."""
 
 import sqlite3
 from datetime import datetime
@@ -26,6 +27,7 @@ from .jednostki import dystans_z_km, jednostka_dystansu
 from .przebieg import oblicz_sredni_dzienny_przebieg, pobierz_aktualny_przebieg, prognoza_z_tempa
 from .gwarancje import STATUS_GWARANCJI_BLISKO, gwarancje_pojazdu
 from .raty import pobierz_raty, slowo_wykupu
+from .do_zrobienia import terminy_do_zrobienia
 from .powiadomienia import oblicz_stan_interwalu
 from .pojazd import oferta_oc_ac_pojazdu, pobierz_dane_pojazdu, terminy_pojazdu
 from .dokumenty import terminy_skarbca
@@ -89,6 +91,7 @@ def _pozycja(**pola):
         "zostalo_km": None, "cel_km": None, "od_km": None, "udzial": None,
         "poczatek": None, "poczatek_z": None, "drugi": None, "gwarancja": None,
         "status": "ok", "trasa": None, "opis_oferty": None, "rata": None, "prog_dni": None,
+        "do_zrobienia": None,
     }
     pozycja.update(pola)
     if pozycja["dni_sortowania"] is None:
@@ -192,7 +195,7 @@ def _podzespoly(auto_id, przebieg, sredni_dzienny, prog_km, prog_dni, dzis):
             zostalo_km=licznik["zostalo"] if czy_km else None,
             udzial=max(0.0, min(1.0, licznik["zuzycie"])), drugi=drugi,
             status=STATUS_Z_INTERWALU.get(licznik["status"], "ok"),
-            trasa=f"/zadanie/edytuj/{zadanie['id']}", prog_dni=_dodatnia(zadanie["prog_dni"]) or int(prog_dni),
+            trasa=f"/historia/{zadanie['id']}", prog_dni=_dodatnia(zadanie["prog_dni"]) or int(prog_dni),
         ))
     return wynik
 
@@ -243,6 +246,25 @@ def _raty(auto_id, prog_dni, dzis):
     return wynik
 
 
+def _do_zrobienia(auto_id, przebieg, sredni_dzienny, prog_dni, dzis):
+    """Jeden wiersz na aktywną pozycję „Do zrobienia” z terminem — licznikiem, który skończy
+    się pierwszy (dzień albo przebieg, jak podzespół). Cała pozycja jedzie obok w `do_zrobienia`."""
+    wynik = []
+    for t in terminy_do_zrobienia(auto_id, przebieg or None, sredni_dzienny, prog_dni, dzis):
+        po_km = t["pierwsze"] == "km"
+        wynik.append(_pozycja(
+            klucz=f"do_zrobienia:{t['id']}", rodzaj="do_zrobienia", ikona="do_zrobienia", tytul=t["tytul"],
+            dni=t["dni_km"] if po_km else t["dni"],
+            # Przebieg bez prognozy staje na liście dniem swojego terminu, gdy pozycja go ma.
+            dni_sortowania=t["dni_km"] if po_km and t["dni_km"] is not None else t["dni"],
+            data=t["data_km"] if po_km else t["termin"], prognoza=po_km,
+            zostalo_km=t["zostalo_km"] if po_km else None, cel_km=t["termin_km"], od_km=t["start_km"],
+            udzial=t["udzial"], poczatek=t["utworzono"], do_zrobienia=t, status=t["status"],
+            trasa="/do-zrobienia/lista", prog_dni=t["prog_dni"],
+        ))
+    return wynik
+
+
 def _okragly_przebieg(przebieg, sredni_dzienny, dzis):
     """Najbliższa wielokrotność KROK_OKRAGLEGO_PRZEBIEGU w jednostce z Ustawień.
     Stan dokładnie na okrągłej liczbie celuje już w następną."""
@@ -281,13 +303,15 @@ def _klucz_kolejnosci(pozycja):
 def odliczania_pojazdu(auto_id, dzis=None) -> list[dict[str, Any]]:
     """Odliczania pojazdu od najbliższego; sprzedane auto — pusta lista. Klucze pozycji:
     - klucz, rodzaj
-      („dokument”/„skarbiec”/„gwarancja_km”/„gwarancja_naprawy”/„podzespol”/„przebieg”/„rata”),
+      („dokument”/„skarbiec”/„gwarancja_km”/„gwarancja_naprawy”/„podzespol”/„przebieg”/„rata”/
+      „do_zrobienia”),
       ikona, tytul (None, gdy nazwa zależy od jednostki), trasa;
     - dni (ujemne: po terminie; None: nie wiadomo), data, prognoza;
     - zostalo_km, cel_km, od_km; udzial (0–1, None bez początku), poczatek, poczatek_z;
     - drugi (drugi licznik podzespołu), gwarancja (stan gwarancji naprawy), status
       („po_terminie”/„blisko”/„ok”/„info”), opis_oferty (OC i AC), rata (harmonogram
-      umowy), prog_dni (próg przypomnienia, None przy kilometrach)."""
+      umowy), prog_dni (próg przypomnienia, None przy kilometrach), do_zrobienia (pozycja
+      z db.terminy_do_zrobienia)."""
     if not auto_id:
         return []
     dane = pobierz_dane_pojazdu(auto_id)
@@ -307,6 +331,7 @@ def odliczania_pojazdu(auto_id, dzis=None) -> list[dict[str, Any]]:
         + _gwarancje_napraw(auto_id, przebieg, sredni_dzienny, prog_km, prog_dni, dzis)
         + _podzespoly(auto_id, przebieg, sredni_dzienny, prog_km, prog_dni, dzis)
         + _raty(auto_id, prog_dni, dzis)
+        + _do_zrobienia(auto_id, przebieg, sredni_dzienny, prog_dni, dzis)
         + _okragly_przebieg(przebieg, sredni_dzienny, dzis)
     )
     wynik.sort(key=_klucz_kolejnosci)

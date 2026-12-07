@@ -28,6 +28,26 @@ from .ustawienia import (
 # `schemat` tylko przy wydaniach sprzed tego ekranu: NAJNIŻSZY schemat bazy, przy którym
 # telefon ma CAŁE wydanie. Nowym niepotrzebny.
 NOWOSCI = [
+    {"wersja": "2026.11.16", "pozycje": [
+        {"tytul": "Przypomnienia prowadzą tam, gdzie da się coś zrobić", "ikona": "NEAR_ME", "ekran": "ile-zostalo",
+         "opis": "Przypomnienie o podzespole z dzwonka, „Ile zostało do…” i „Co przede mną” otwiera historię jego "
+                 "wymian z plusem, a nie zmianę nazwy. Niski stan części otwiera Magazyn od razu na częściach."},
+        {"tytul": "Terminy z „Do zrobienia” w przypomnieniach", "ikona": "CHECKLIST_RTL", "ekran": "do-zrobienia",
+         "opis": "Pozycja z terminem — dniem albo przebiegiem — dzwoni tydzień przed nim i po nim, stoi w „Ile "
+                 "zostało do…”, w „Co przede mną” z szacowanym kosztem i trafia do kalendarza."},
+        {"tytul": "Skróty w zakładce Koszty", "ikona": "PAYMENTS", "ekran": "paliwo",
+         "opis": "Nad listą jest wstęga jak w Serwisie i Analizie: paragony do wpisania, wydatki cykliczne, budżet, "
+                 "raty, ewidencja przebiegu i kalkulator podróży."},
+        {"tytul": "Wyszukiwarka zna dokumenty i karoserię", "ikona": "MANAGE_SEARCH", "ekran": "szukaj",
+         "opis": "Szukanie obejmuje dokumenty pojazdu — nazwę, numer, rodzaj i notatkę — oraz zdjęcia karoserii "
+                 "ze strefą i opisem."},
+        {"tytul": "Tylko podgląd naprawdę tylko ogląda", "ikona": "VISIBILITY", "ekran": "wspoldzielenie",
+         "opis": "W trybie tylko do odczytu zniknęły plusy i okienka, które jeszcze pozwalały coś zapisać: odczyt "
+                 "licznika, status, checklisty, budżet, wydatki cykliczne i zapisane trasy."},
+        {"tytul": "Elektryk bez litrów", "ikona": "EV_STATION", "ekran": "kalkulator",
+         "opis": "Auto elektryczne ma „Ładowanie” w plusie i na kokpicie, kWh w sortowaniu i tabelach Analizy, "
+                 "a kalkulator podróży liczy zużycie i cenę prądu."},
+    ]},
     {"wersja": "2026.11.13", "pozycje": [
         {"tytul": "Licznik z każdej akcji liczy się do przebiegu", "ikona": "SPEED", "ekran": "przebieg",
          "opis": "Stan licznika wpisany przy zmianie opon, pomiarze bieżnika, zdjęciu karoserii i przy „Wykonano” "

@@ -94,7 +94,7 @@ class MiksinZakladkiTankowania:
                 ("Data", "data", lambda x: (parsuj_date(x.get('data')), x.get('id', 0))),
                 ("Przebieg", "przebieg", lambda x: int(x.get('przebieg') or 0)),
                 ("Kwota", "kwota", lambda x: float(x.get('kwota') or 0)),
-                ("Litry", "litry", lambda x: float(x.get('litry') or 0)),
+                ("kWh" if elektryczny else "Litry", "litry", lambda x: float(x.get('litry') or 0)),
             ]
 
             sort_ui = utils.przycisk_sortowania(self._page, self.state, "tankowania", opcje_sort)

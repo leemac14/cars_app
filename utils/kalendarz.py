@@ -39,6 +39,8 @@ def tytul_wpisu_kalendarza(termin):
         return f"{tytul} — koniec ważności"
     if rodzaj == "podzespol":
         return f"Wymiana: {tytul}"
+    if rodzaj == "do_zrobienia":
+        return f"Do zrobienia: {tytul}"
     if rodzaj == "gwarancja_naprawy":
         gwarancja = (p["zrodlo"] or {}).get("gwarancja") or {}
         return f"Koniec gwarancji: {gwarancja.get('nazwa') or tytul}"
@@ -67,6 +69,11 @@ def opis_wpisu_kalendarza(termin, pojazd, dzis):
                      else "Termin wymiany według interwału czasu.")
         if p["kwota"]:
             linie.append(f"Ostatnia wymiana: {formatuj_liczba(p['kwota'])} {symbol_waluty()}.")
+    elif rodzaj == "do_zrobienia":
+        linie.append("Najpóźniej według daty — termin przebiegowy może wypaść wcześniej." if najpozniej
+                     else "Termin pozycji z listy „Do zrobienia”.")
+        if p["kwota"]:
+            linie.append(f"Szacowany koszt: {formatuj_liczba(p['kwota'])} {symbol_waluty()}.")
     elif rodzaj == "gwarancja_naprawy":
         linie.append("Ostatni dzień gwarancji naprawy — limit kilometrów może skończyć się wcześniej."
                      if najpozniej else "Ostatni dzień gwarancji naprawy.")

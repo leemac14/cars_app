@@ -415,7 +415,7 @@ def test_obserwacja_czesci_drozeja(baza):
     assert obserwacja["tekst"] == (
         f"„Filtr oleju”: ostatnio 45,00 {W}/szt — o 50% więcej niż przy zakupie 12.01.2024 "
         f"(30,00 {W}/szt), ponad 2 lata wcześniej. Podrożały też: „Olej 5W-30” (+22%).")
-    assert (obserwacja["tytul"], obserwacja["trasa"], obserwacja["ikona"]) == ("Części drożeją", "/magazyn", "czesci")
+    assert (obserwacja["tytul"], obserwacja["trasa"], obserwacja["ikona"]) == ("Części drożeją", "/magazyn/czesci", "czesci")
 
 
 def test_bez_podwyzki_bez_obserwacji(baza):

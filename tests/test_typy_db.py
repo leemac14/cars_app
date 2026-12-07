@@ -102,6 +102,7 @@ WYWOLANIA = {
     "pobierz_pojazdy": lambda k: (),
     "pobierz_powiadomienia": lambda k: (k["id"]["auto_id"],),
     "pobierz_pozycje_do_zrobienia": lambda k: (k["id"]["auto_id"],),
+    "terminy_do_zrobienia": lambda k: (k["id"]["auto_id"],),
     "pobierz_zdarzenia_do_zrobienia": lambda k: (k["id"]["do_zrobienia"],),
     "pobierz_pozycje_wizyty": lambda k: (k["id"]["wizyta"],),
     "pobierz_odcinki_spalania": lambda k: (k["id"]["auto_id"],),

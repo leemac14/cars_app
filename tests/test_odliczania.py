@@ -229,7 +229,7 @@ def test_podzespol_bierze_licznik_ktory_skonczy_sie_pierwszy(baza):
     assert olej["udzial"] == pytest.approx(stan["km"]["zuzycie"])
     assert olej["drugi"] == stan["czas"]
     assert olej["status"] == "blisko"  # 600 km mieści się w progu km
-    assert olej["trasa"] == f"/zadanie/edytuj/{zid}"
+    assert olej["trasa"] == f"/historia/{zid}", "przypomnienie prowadzi do historii wymian, nie do zmiany nazwy"
     assert utils.opis_odliczania(olej) == "zostało 600 km (ok. 15 dni)"
     assert utils.podpis_odliczania(olej).startswith("Termin dopiero")
 
@@ -379,16 +379,17 @@ def test_ekran_ma_karte_na_kazde_odliczanie(baza):
 
 
 def test_podglad_nie_prowadzi_do_formularzy(baza):
-    """Rola „tylko podgląd”: dokument otwiera Kartę pojazdu, podzespół nic,
-    okrągły przebieg dalej Historię licznika."""
+    """Rola „tylko podgląd”: dokument otwiera Kartę pojazdu, podzespół swoją
+    historię wymian (ekran do oglądania), okrągły przebieg Historię licznika."""
     auto_id = z_licznikiem(auto(oc_data=za_dni(10)))
     podzespol(auto_id, interwal_km=15000, dni_temu=30, przebieg=88000)
     db.ustaw_role_pojazdu(auto_id, db.ROLA_PODGLAD)
 
     widok = ekran(auto_id)
     trasy = {p["rodzaj"]: widok._trasa(p) for p in widok.pozycje}
-    assert trasy == {"dokument": "/pojazd", "podzespol": None, "przebieg": "/przebieg"}
-    assert sum(1 for k in karty(widok) if k.on_click is None) == 1
+    zid = next(p["klucz"].split(":")[1] for p in widok.pozycje if p["rodzaj"] == "podzespol")
+    assert trasy == {"dokument": "/pojazd", "podzespol": f"/historia/{zid}", "przebieg": "/przebieg"}
+    assert not any(k.on_click is None for k in karty(widok))
 
 
 def test_pusty_ekran_zaprasza_do_uzupelnienia(baza):

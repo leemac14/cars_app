@@ -75,7 +75,7 @@ ZAPAS_ZMIANY_OPON_DNI = 45
 # to, co tylko informuje.
 KOLEJNOSC_RODZAJOW = {
     "dokument": 0, "skarbiec": 0, "rata": 1, "cykliczny": 2, "opony": 3, "opony_wiek": 3, "opony_bieznik": 3,
-    "podzespol": 4, "gwarancja_naprawy": 5, "gwarancja_km": 6, "budzet": 7, "przebieg": 8,
+    "podzespol": 4, "do_zrobienia": 4, "gwarancja_naprawy": 5, "gwarancja_km": 6, "budzet": 7, "przebieg": 8,
 }
 
 
@@ -113,6 +113,10 @@ def _granica(odliczanie):
     gwarancja = odliczanie.get("gwarancja")
     if gwarancja and gwarancja.get("koniec") and (gwarancja.get("dni") or 0) >= 0:
         return gwarancja["koniec"]
+    # Pozycja „Do zrobienia” prowadzona przebiegiem: jej własny dzień terminu, gdy go ma.
+    do_zrobienia = odliczanie.get("do_zrobienia")
+    if do_zrobienia and do_zrobienia.get("termin") and (do_zrobienia.get("dni") or 0) >= 0:
+        return do_zrobienia["termin"]
     return None
 
 
@@ -241,6 +245,19 @@ def _podzespoly(pozycje, zadania, ceny, sredni_dzienny, dzis, koniec):
             nastepna += timedelta(days=okres)
             numer += 1
     return kolejne
+
+
+def _kwoty_do_zrobienia(pozycje):
+    """Szacowany koszt pozycji „Do zrobienia” jako szacunek na osi. Pozycja powiązana
+    z podzespołem, którego wymiana stoi już na osi z kwotą, zostaje bez kwoty — ta sama
+    naprawa liczyłaby się dwa razy."""
+    z_kwota = {_id_zadania(p["klucz"]) for p in pozycje if p["rodzaj"] == "podzespol" and p["kwota"]}
+    for p in pozycje:
+        if p["rodzaj"] != "do_zrobienia":
+            continue
+        zrodlo = (p["zrodlo"] or {}).get("do_zrobienia") or {}
+        if zrodlo.get("szacowany_koszt") and zrodlo.get("zadanie_id") not in z_kwota:
+            p["kwota"], p["szacunek"] = zrodlo["szacowany_koszt"], True
 
 
 # ============================================================================
@@ -583,7 +600,8 @@ def os_przyszlosci(auto_id, dni=None, dzis=None) -> dict[str, Any]:
     pojazdu i dla sprzedanego — pusta oś. Słownik:
     - dni, od, do;
     - pozycje (zaległe, potem po dacie): klucz, rodzaj
-      („dokument”/„skarbiec”/„gwarancja_km”/„gwarancja_naprawy”/„podzespol”/„przebieg”/„cykliczny”/„opony”/„rata”/„budzet”),
+      („dokument”/„skarbiec”/„gwarancja_km”/„gwarancja_naprawy”/„podzespol”/„do_zrobienia”/„przebieg”/„cykliczny”/
+      „opony”/„rata”/„budzet”),
       ikona, tytul, data, dni, zalegla, prognoza, najpozniej, zakladana, sugestia,
       kwota, szacunek, status, trasa albo akcja („cykliczne”, „opony”), okres_dni,
       platnosc, budzet, sezon, zrodlo, cel_km, zostalo_km, prog_dni (próg statusu w dniach);
@@ -610,6 +628,8 @@ def os_przyszlosci(auto_id, dni=None, dzis=None) -> dict[str, Any]:
     przebieg = pobierz_aktualny_przebieg(auto_id) or 0
     sredni_dzienny = oblicz_sredni_dzienny_przebieg(auto_id) if przebieg else None
     pozycje += _podzespoly(pozycje, zadania, ceny, sredni_dzienny, dzis, koniec)
+    _kwoty_do_zrobienia(pozycje)
+    _kwoty_do_zrobienia(bez_daty)
 
     prog_dni = pobierz_prog_dni()
     raty, z_harmonogramem = _raty(pobierz_raty(auto_id, dzis=dzis), prog_dni, dzis, koniec)

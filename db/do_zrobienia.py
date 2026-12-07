@@ -17,7 +17,8 @@ from .pomocnicze import _na_liczbe, klucz_nazwy, normalizuj_nazwe
 from .ustawienia import pobierz_moje_imie
 from .synchronizacja import czy_moge_dodawac, zarejestruj_nagrobek
 from .notatki import przytnij_notatke
-from .przebieg import pobierz_aktualny_przebieg, przelicz_wszystkie_zadania, szacuj_przebieg_w_dniu
+from .przebieg import (pobierz_aktualny_przebieg, prognoza_z_tempa, przelicz_wszystkie_zadania,
+                       szacuj_przebieg_w_dniu)
 from .kosz_wpisow import usun_do_kosza
 from .awarie import domyslny_rodzaj_serwisu
 
@@ -46,6 +47,11 @@ ETYKIETY_ZDARZEN_DO_ZROBIENIA = {
 
 # Ile km przed terminem przebiegowym pozycja robi się pilna (jak próg interwału podzespołu).
 PROG_PILNEGO_PRZEBIEGU = 1000
+# Ile dni przed terminem pozycja jest „blisko” w przypomnieniach — tydzień, od którego lista
+# maluje termin na ostrzegawczo (krótszy próg z Ustawień wygrywa).
+PROG_PILNEGO_TERMINU = 7
+_STATUS_TERMINU = {"przeterminowane": "po_terminie", "pilne": "blisko", "ok": "ok"}
+_OD_NAJGORSZEGO = ("po_terminie", "blisko", "ok")
 
 # Szybkie przesunięcia terminu: (etykieta, dni, miesiące); przebiegu — o tyle w jednostce dystansu.
 PRZESUNIECIA_TERMINU = (("+1 tydzień", 7, 0), ("+2 tygodnie", 14, 0), ("+1 miesiąc", 0, 1), ("+3 miesiące", 0, 3))
@@ -154,6 +160,71 @@ def stan_terminu_przebiegowego(termin_km, start_km=None, aktualny_km=None) -> di
         procent = min(1.0, max(0.0, (teraz - start) / (cel - start)))
     status = "przeterminowane" if zostalo <= 0 else "pilne" if zostalo <= PROG_PILNEGO_PRZEBIEGU else "ok"
     return {"cel": cel, "zostalo": zostalo, "procent": procent, "status": status}
+
+
+def terminy_do_zrobienia(auto_id, przebieg=None, sredni_dzienny=None, prog_dni=None, dzis=None) -> list[dict[str, Any]]:
+    """Aktywne pozycje z terminem (dzień albo przebieg) — jedno źródło dla dzwonka, „Ile zostało
+    do…”, osi przyszłości i kalendarza. `pierwsze` ("data" | "km") to licznik, który skończy się
+    pierwszy (przebieg dniem z tempa jazdy); `status` ok / blisko / po_terminie jest gorszym z obu,
+    `udzial` — paskiem od dnia dodania albo od licznika startowego (None bez początku)."""
+    if not auto_id:
+        return []
+    dzis = dzis or date.today()
+    prog = min(_calkowita(prog_dni) or PROG_PILNEGO_TERMINU, PROG_PILNEGO_TERMINU)
+    with polacz_baze() as conn:
+        conn.row_factory = sqlite3.Row
+        wiersze = conn.execute(
+            "SELECT d.id, d.tytul, d.priorytet, d.szacowany_koszt, d.termin, d.termin_przebieg, "
+            "d.przebieg_startowy, d.data_utworzenia, d.zadanie_id, z.nazwa AS zadanie_nazwa "
+            "FROM do_zrobienia d LEFT JOIN zadania z ON z.id = d.zadanie_id "
+            "WHERE d.auto_id=? AND d.wykonane=0 AND (COALESCE(d.termin, '') <> '' OR d.termin_przebieg IS NOT NULL) "
+            "ORDER BY d.id", (auto_id,)).fetchall()
+    if not wiersze:
+        return []
+    if przebieg is None and any(w["termin_przebieg"] for w in wiersze):
+        przebieg = pobierz_aktualny_przebieg(auto_id)
+
+    wynik = []
+    for w in wiersze:
+        termin = parsuj_date(w["termin"])
+        termin = None if termin == datetime.min.date() else termin
+        km = stan_terminu_przebiegowego(w["termin_przebieg"], w["przebieg_startowy"], przebieg)
+        if termin is None and km is None:
+            continue
+        dni = (termin - dzis).days if termin else None
+        statusy = [] if dni is None else ["po_terminie" if dni < 0 else "blisko" if dni <= prog else "ok"]
+        dni_km = data_km = None
+        if km:
+            statusy.append(_STATUS_TERMINU[km["status"]])
+            if km["zostalo"] > 0:
+                dni_km, data_km = prognoza_z_tempa(km["zostalo"], sredni_dzienny, dzis)
+        # Przekroczony przebieg prowadzi od razu, przebieg bez prognozy ustępuje dacie.
+        if km is None:
+            pierwsze = "data"
+        elif termin is None:
+            pierwsze = "km"
+        elif km["zostalo"] <= 0:
+            pierwsze = "km" if dni >= 0 else "data"
+        else:
+            pierwsze = "km" if dni_km is not None and dni_km < dni else "data"
+        utworzono = parsuj_date(w["data_utworzenia"])
+        utworzono = None if utworzono == datetime.min.date() else utworzono
+        if pierwsze == "km":
+            udzial = km["procent"]
+        elif utworzono and utworzono < termin:
+            udzial = max(0.0, min(1.0, (dzis - utworzono).days / (termin - utworzono).days))
+        else:
+            udzial = None
+        wynik.append({
+            "id": w["id"], "tytul": str(w["tytul"] or ""), "priorytet": w["priorytet"] or "Średni",
+            "szacowany_koszt": _kwota(w["szacowany_koszt"]), "zadanie_id": w["zadanie_id"],
+            "zadanie_nazwa": w["zadanie_nazwa"], "termin": termin, "dni": dni,
+            "termin_km": km["cel"] if km else None, "zostalo_km": km["zostalo"] if km else None,
+            "start_km": _calkowita(w["przebieg_startowy"]) if km else None, "dni_km": dni_km, "data_km": data_km,
+            "pierwsze": pierwsze, "status": min(statusy, key=_OD_NAJGORSZEGO.index), "udzial": udzial,
+            "utworzono": utworzono, "prog_dni": prog,
+        })
+    return wynik
 
 
 def termin_po_przesunieciu(termin, dni=0, miesiace=0, dzis=None) -> str:
@@ -653,6 +724,7 @@ def usun_zdarzenia_do_zrobienia(ids, auto_id=None):
 __all__ = [
     "ETYKIETY_ZDARZEN_DO_ZROBIENIA",
     "PROG_PILNEGO_PRZEBIEGU",
+    "PROG_PILNEGO_TERMINU",
     "PRZESUNIECIA_PRZEBIEGU",
     "PRZESUNIECIA_TERMINU",
     "ZDARZENIE_COFNIETO",
@@ -677,6 +749,7 @@ __all__ = [
     "przesun_termin_do_zrobienia",
     "stan_terminu_przebiegowego",
     "termin_po_przesunieciu",
+    "terminy_do_zrobienia",
     "usun_zdarzenia_do_zrobienia",
     "wymiana_z_do_zrobienia",
     "zanotuj_zdarzenie_do_zrobienia",

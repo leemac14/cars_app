@@ -204,15 +204,16 @@ class PrzyszloscView(ft.View):
         return karty
 
     def _trasa(self, pozycja):
-        """Dokąd prowadzi wiersz. Formularze dokumentów i podzespołu to zmiana
-        danych, więc podgląd dostaje Kartę pojazdu albo nic (jak w „Ile
-        zostało do…”); harmonogram rat, budżet, licznik i wpis z gwarancją to
-        ekrany do oglądania."""
+        """Dokąd prowadzi wiersz. Formularz dokumentów to zmiana danych, więc
+        podgląd dostaje Kartę pojazdu (jak w „Ile zostało do…”); historia
+        podzespołu, harmonogram rat, budżet, licznik i Do zrobienia to ekrany
+        do oglądania."""
         if not self.podglad:
             return pozycja["trasa"]
         if pozycja["rodzaj"] in ("dokument", "gwarancja_km"):
             return "/pojazd"
-        if pozycja["rodzaj"] in ("przebieg", "gwarancja_naprawy", "rata", "budzet", "skarbiec"):
+        if pozycja["rodzaj"] in ("przebieg", "gwarancja_naprawy", "rata", "budzet", "skarbiec", "podzespol",
+                                 "do_zrobienia"):
             return pozycja["trasa"]
         return None
 

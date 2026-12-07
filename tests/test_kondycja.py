@@ -311,7 +311,7 @@ def test_zalegla_usterka_obniza_kondycje(baza):
 
     (powod,) = powody(auto_id, "usterka")
     assert powod["opis"] == "Stuka zawieszenie — zaległa usterka"
-    assert powod["trasa"] == "/do-zrobienia"
+    assert powod["trasa"] == "/do-zrobienia/lista"
     assert wynik(auto_id) == 100 - db.KARY_KONDYCJI["usterka_po_terminie"]
 
 

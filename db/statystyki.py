@@ -211,7 +211,7 @@ def _policz_rozbicie_kondycji(auto_id):
             dodaj("usterka", KARY_KONDYCJI["usterka_po_terminie"],
                   f"{u['tytul']} — zaległa usterka",
                   szczegol=f"Priorytet {PRIORYTET_USTERKI.lower()} • przekroczono o {przekroczenie}",
-                  trasa="/do-zrobienia")
+                  trasa="/do-zrobienia/lista")
 
     # ---- Wiarygodność danych ----
     # Tym samym wywołaniem co ekran „Historia licznika”, żeby rozpiska i lista mówiły to

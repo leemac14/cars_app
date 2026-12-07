@@ -87,7 +87,7 @@ class MainView(
             self.elementy.append(
                 utils.ekran_braku_danych(
                     ikona=ft.Icons.DIRECTIONS_CAR,
-                    tytul="Witaj w menedżerze!",
+                    tytul=f"Witaj w {db.NAZWA_APLIKACJI}!",
                     opis="Nie masz jeszcze dodanego żadnego pojazdu. Dodaj swój pierwszy pojazd, aby rozpocząć zarządzanie.",
                     tekst_przycisku="Dodaj pojazd",
                     on_click=lambda e: utils.przejdz(self._page, "/auto/nowy")
@@ -382,8 +382,10 @@ class MainView(
             )
 
     def _buduj_fab_szybkich_akcji(self):
+        elektryczny = db.czy_pojazd_elektryczny(self.state.auto_id)
         akcje = [
-            (ft.Icons.LOCAL_GAS_STATION, "Tankowanie", lambda e: utils.przejdz(self._page, "/tankowanie/nowe")),
+            (ft.Icons.EV_STATION if elektryczny else ft.Icons.LOCAL_GAS_STATION,
+             "Ładowanie" if elektryczny else "Tankowanie", lambda e: utils.przejdz(self._page, "/tankowanie/nowe")),
             (ft.Icons.PHOTO_CAMERA, "Paragon na później", lambda e: utils.otworz_migawke(self._page, self.state)),
             (ft.Icons.RECEIPT_LONG, "Inny koszt", lambda e: utils.przejdz(self._page, "/inne/nowy")),
             (ft.Icons.WATER_DROP, "Dolewka", lambda e: utils.przejdz(self._page, "/dolewki/nowa")),
@@ -420,9 +422,22 @@ class MainView(
             db.zapamietaj_podzakladke_kosztow(int(idx))
             self.przelacz_zakladke(2, podzakladka=int(idx))
 
+        # Wstęga jak nad Serwisem i Analizą: reszta „pieniędzy” o jedno dotknięcie stąd.
+        self.elementy.append(ft.Row(
+            utils.tytul_sekcji(ft.Icons.PAYMENTS, "Koszty"),
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+        ))
+        skroty = ["do-wpisania", "cykliczne", "budzet", "raty", "ewidencja", "kalkulator"]
+        if sync.czy_udostepniony(self.state.auto_id)[0]:
+            skroty.append("podzial")
+        self.elementy.append(utils.pasek_sekcji(
+            self._page, self.state, skroty, self.akcje_nawigacji, self.liczniki_nawigacji,
+        ))
+
         self.elementy.append(utils.segmented_control(
             self._page,
-            [("Tankowania", 0, ft.Icons.LOCAL_GAS_STATION), ("Inne koszty", 1, ft.Icons.RECEIPT_LONG)],
+            [("Ładowania", 0, ft.Icons.EV_STATION) if db.czy_pojazd_elektryczny(self.state.auto_id)
+             else ("Tankowania", 0, ft.Icons.LOCAL_GAS_STATION), ("Inne koszty", 1, ft.Icons.RECEIPT_LONG)],
             int(getattr(self.state, "koszty_podzakladka", 0) or 0), zmien,
         ))
 

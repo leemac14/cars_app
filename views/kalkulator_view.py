@@ -28,31 +28,21 @@ class KalkulatorTrasyView(ft.View):
             )
             return
 
-        # Pobieranie danych domyślnych z bazy (spalanie i ostatnia cena paliwa)
-        spalanie_domyslne = 0.0
+        # Domyślne: średnie zużycie tym samym rachunkiem co Kokpit i Analiza (główne źródło
+        # energii auta), cena z ostatniego wpisu tego źródła. Elektryk liczy w kWh.
+        rodzaj = db.domyslny_rodzaj_energii(self.state.auto_id)
+        self.prad = rodzaj == db.ENERGIA_PRAD
+        self.jednostka_energii = "kWh" if self.prad else "L"
+        spalanie_domyslne = next((float(s["zuzycie"] or 0) for s in db.pobierz_statystyki_energii(self.state.auto_id)
+                                  if s["rodzaj"] == rodzaj), 0.0)
         cena_paliwa_domyslna = 0.0
-
         with db.polacz_baze() as conn:
-            c = conn.cursor()
-            # Obliczenie średniego spalania
-            c.execute("SELECT przebieg, litry, do_pelna FROM tankowania WHERE auto_id=? ORDER BY przebieg", (self.state.auto_id,))
-            tankowania = c.fetchall()
-            peln_idx = [i for i, t in enumerate(tankowania) if t[2]]
-            if len(peln_idx) >= 2:
-                p, o = peln_idx[0], peln_idx[-1]
-                d_p = int(tankowania[o][0] or 0) - int(tankowania[p][0] or 0)
-                l_p = sum(float(tankowania[k][1] or 0) for k in range(p + 1, o + 1))
-                if d_p > 0:
-                    spalanie_domyslne = (l_p / d_p) * 100
-
-            # Ostatnia cena paliwa z najnowszego tankowania — sortujemy w Pythonie po
-            c.execute("SELECT kwota, litry, data, id FROM tankowania WHERE auto_id=? AND litry > 0", (self.state.auto_id,))
-            wszystkie_z_cena = c.fetchall()
-            if wszystkie_z_cena:
-                ost_tank = max(wszystkie_z_cena, key=lambda t: (parsuj_date(t[2]), t[3]))
-                kwota = float(ost_tank[0] or 0)
-                litry = float(ost_tank[1] or 1)
-                cena_paliwa_domyslna = kwota / litry
+            wpisy = conn.execute("SELECT kwota, litry, data, id, rodzaj_energii FROM tankowania "
+                                 "WHERE auto_id=? AND litry > 0", (self.state.auto_id,)).fetchall()
+        wpisy = [w for w in wpisy if str(w[4] or rodzaj) == rodzaj]
+        if wpisy:
+            ostatni = max(wpisy, key=lambda w: (parsuj_date(w[2]), w[3]))
+            cena_paliwa_domyslna = float(ostatni[0] or 0) / float(ostatni[1] or 1)
 
         # Pola tekstowe (podpięte pod event on_change dla wyliczeń w locie)
         self.e_dystans = ft.TextField(label=f"Dystans w jedną stronę ({self.j})", keyboard_type=ft.KeyboardType.NUMBER, on_change=self.przelicz, **utils.styl_pola())
@@ -63,12 +53,13 @@ class KalkulatorTrasyView(ft.View):
         )
         
         self.e_spalanie = ft.TextField(
-            label="Średnie spalanie (l/100km)", 
+            label="Średnie zużycie (kWh/100km)" if self.prad else "Średnie spalanie (l/100km)",
             value=utils.formatuj_liczba(spalanie_domyslne, 1) if spalanie_domyslne > 0 else "", 
             keyboard_type=ft.KeyboardType.NUMBER, on_change=self.przelicz, **utils.styl_pola()
         )
         self.e_cena = ft.TextField(
-            label=f"Cena paliwa za litr ({utils.symbol_waluty()})", 
+            label=(f"Cena prądu za kWh ({utils.symbol_waluty()})" if self.prad
+                   else f"Cena paliwa za litr ({utils.symbol_waluty()})"),
             value=utils.formatuj_liczba(cena_paliwa_domyslna, 2) if cena_paliwa_domyslna > 0 else "", 
             keyboard_type=ft.KeyboardType.NUMBER, on_change=self.przelicz, **utils.styl_pola()
         )
@@ -77,6 +68,7 @@ class KalkulatorTrasyView(ft.View):
         # --- Zapisane trasy ---
         # Szablon pamięta WYŁĄCZNIE parametry trasy; spalanie i cena paliwa zawsze z
         # aktualnych tankowań.
+        self.moge_dodawac = db.czy_moge_dodawac(self.state.auto_id)
         self.rzad_tras = ft.Row(spacing=6, run_spacing=6, wrap=True,
                                 vertical_alignment=ft.CrossAxisAlignment.CENTER)
         self.karta_tras = ft.Container(
@@ -86,8 +78,9 @@ class KalkulatorTrasyView(ft.View):
                 ft.Row([
                     ft.Icon(ft.Icons.BOOKMARKS, size=16, color=ft.Colors.PRIMARY),
                     ft.Text("Zapisane trasy", weight="bold", size=13, color=ft.Colors.PRIMARY, expand=True),
-                    ft.TextButton("Zapisz obecną", icon=ft.Icons.BOOKMARK_ADD, on_click=lambda e: self._okno_zapisu()),
-                ], spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                ] + ([ft.TextButton("Zapisz obecną", icon=ft.Icons.BOOKMARK_ADD,
+                                    on_click=lambda e: self._okno_zapisu())] if self.moge_dodawac else []),
+                    spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER),
                 self.rzad_tras,
             ], spacing=8),
         )
@@ -99,7 +92,7 @@ class KalkulatorTrasyView(ft.View):
         self.t_koszt_paliwa = ft.Text(zero, size=24, weight="bold", color=ft.Colors.PRIMARY)
         self.t_koszt_calkowity = ft.Text(zero, size=24, weight="bold", color=utils.KOLOR_STATUS["cost"])
         self.t_koszt_osoba = ft.Text(zero, size=24, weight="bold", color=ft.Colors.GREEN_700)  # paleta: tożsamość — druga kwota odróżniona kolorem od pierwszej
-        self.t_litry = ft.Text(f"Potrzebne paliwo: {utils.formatuj_liczba(0, 1)} L", size=14,
+        self.t_litry = ft.Text(self._tekst_energii(0), size=14,
                                color=ft.Colors.ON_SURFACE_VARIANT)
 
         # Karty interfejsu
@@ -110,7 +103,9 @@ class KalkulatorTrasyView(ft.View):
         
         k2 = utils.karta_formularza(
             [self.e_spalanie, self.e_cena, self.e_dodatkowe,
-             ft.Text("Wartości spalania i ceny zostały pobrane automatycznie z ostatnich tankowań. Możesz je dowolnie modyfikować.", size=11, italic=True, color=ft.Colors.ON_SURFACE_VARIANT)],
+             ft.Text(("Zużycie i cena zostały pobrane automatycznie z ostatnich ładowań." if self.prad
+                      else "Wartości spalania i ceny zostały pobrane automatycznie z ostatnich tankowań.")
+                     + " Możesz je dowolnie modyfikować.", size=11, italic=True, color=ft.Colors.ON_SURFACE_VARIANT)],
             "Parametry pojazdu i opłaty", ft.Icons.TUNE, domyslnie_otwarte=True
         )
 
@@ -131,7 +126,8 @@ class KalkulatorTrasyView(ft.View):
             content=ft.Column([
                 ft.Row([ft.Icon(ft.Icons.CALCULATE, color=ft.Colors.PRIMARY), ft.Text("Podsumowanie kosztów", weight="bold", size=16, color=ft.Colors.PRIMARY)], spacing=8),
                 ft.Divider(height=10),
-                kafel_wyniku(ft.Icons.LOCAL_GAS_STATION, "Samo paliwo", self.t_koszt_paliwa, self.t_litry),
+                kafel_wyniku(ft.Icons.EV_STATION if self.prad else ft.Icons.LOCAL_GAS_STATION,
+                             "Sam prąd" if self.prad else "Samo paliwo", self.t_koszt_paliwa, self.t_litry),
                 kafel_wyniku(ft.Icons.ACCOUNT_BALANCE_WALLET, "Całkowity koszt trasy", self.t_koszt_calkowity),
                 kafel_wyniku(ft.Icons.PEOPLE, "Koszt na osobę (zrzutka)", self.t_koszt_osoba),
             ], spacing=10)
@@ -163,7 +159,8 @@ class KalkulatorTrasyView(ft.View):
 
         if not trasy:
             self.rzad_tras.controls.append(ft.Text(
-                "Ustaw trasę poniżej i dotknij „Zapisz obecną”, żeby nie przeliczać jej za każdym razem.",
+                "Ustaw trasę poniżej i dotknij „Zapisz obecną”, żeby nie przeliczać jej za każdym razem."
+                if self.moge_dodawac else "Brak zapisanych tras.",
                 size=11, italic=True, color=ft.Colors.ON_SURFACE_VARIANT,
             ))
         else:
@@ -218,6 +215,8 @@ class KalkulatorTrasyView(ft.View):
         """Jeden dialog do zapisu nowej trasy i do zmiany nazwy istniejącej.
         Zapisujemy stan pól z ekranu, a nie przekazane wartości — użytkownik
         mógł je poprawić tuż przed kliknięciem."""
+        if utils.odmowa_podgladu(self._page, self.state.auto_id):
+            return
         e_nazwa = ft.TextField(
             label="Nazwa trasy", hint_text="np. Do teściów",
             value=str(trasa["nazwa"]) if trasa else "",
@@ -286,6 +285,11 @@ class KalkulatorTrasyView(ft.View):
                  f"Czy na pewno usunąć zapisaną trasę „{trasa['nazwa']}”?", usun)},
         ]))
 
+    def _tekst_energii(self, ilosc):
+        """„Potrzebne paliwo: 12,5 L” albo „Potrzebna energia: 18,0 kWh” (elektryk)."""
+        nazwa = "Potrzebna energia" if self.prad else "Potrzebne paliwo"
+        return f"{nazwa}: {utils.formatuj_liczba(ilosc, 1)} {self.jednostka_energii}"
+
     def _pobierz_float(self, kontrolka):
         return utils.parsuj_float(kontrolka.value, 0.0)
 
@@ -314,6 +318,6 @@ class KalkulatorTrasyView(ft.View):
         opis_trasy = f" • trasa {utils.formatuj_liczba(dystans, 0)} {self.j}" if dystans > 0 else ""
         if self.c_powrot.value and dystans > 0:
             opis_trasy += " (tam i z powrotem)"
-        self.t_litry.value = f"Potrzebne paliwo: {utils.formatuj_liczba(potrzebne_litry, 1)} L{opis_trasy}"
+        self.t_litry.value = self._tekst_energii(potrzebne_litry) + opis_trasy
 
         self._page.update()

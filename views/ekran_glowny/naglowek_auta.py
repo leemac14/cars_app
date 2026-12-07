@@ -450,12 +450,15 @@ class MiksinNaglowkaAuta:
         # obok liczby zostawało im ~60 dp i „sprzed 38 dni” urywało się w pół słowa.
         licznik_stary = bool(swiezosc and swiezosc["nieswiezy"] and swiezosc["dni"] is not None)
         kolor_licznika = utils.KOLOR_STATUS["warning"] if licznik_stary else ft.Colors.ON_SURFACE_VARIANT
+        # Podgląd niczego nie zapisuje: licznik otwiera samą historię, status jest do czytania.
+        moge_dodawac = db.czy_moge_dodawac(self.state.auto_id)
         metryki_bity = [
             ft.Icon(ft.Icons.SPEED, size=13, color=kolor_licznika),
             ft.Text(utils.formatuj_dystans(aktualny_przebieg), size=13, weight="bold",
                     no_wrap=True),
-            ft.Icon(ft.Icons.EDIT, size=11, color=ft.Colors.PRIMARY),
         ]
+        if moge_dodawac:
+            metryki_bity.append(ft.Icon(ft.Icons.EDIT, size=11, color=ft.Colors.PRIMARY))
         kawalki = []
         if licznik_stary:
             kawalki.append(ft.TextSpan(f"sprzed {utils.formatuj_dni_dopelniacz(swiezosc['dni'])}",
@@ -470,13 +473,15 @@ class MiksinNaglowkaAuta:
                                 max_lines=2, overflow=ft.TextOverflow.ELLIPSIS),
             ))
 
-        podpowiedz_licznika = "Dotknij: aktualizuj  •  Przytrzymaj: historia licznika"
+        podpowiedz_licznika = ("Dotknij: aktualizuj  •  Przytrzymaj: historia licznika" if moge_dodawac
+                               else "Dotknij: historia licznika")
         if licznik_stary:
             podpowiedz_licznika = (f"Ostatni przebieg sprzed {utils.formatuj_dni_dopelniacz(swiezosc['dni'])}"
                                    f" — prognozy {db.slowo_dystansu()} są w tyle. " + podpowiedz_licznika)
         wiersz_przebieg = ft.Container(
             content=ft.Column(wiersze_przebiegu, spacing=1),
-            on_click=pokaz_szybka_aktualizacja_przebiegu,
+            on_click=(pokaz_szybka_aktualizacja_przebiegu if moge_dodawac
+                      else lambda e: utils.przejdz(self._page, "/przebieg")),
             on_long_press=lambda e: utils.przejdz(self._page, "/przebieg"),
             tooltip=podpowiedz_licznika,
         )
@@ -522,8 +527,10 @@ class MiksinNaglowkaAuta:
                     expand=True,
                 ),
             ], spacing=5),
-            on_click=pokaz_edycja_statusu,
-            tooltip="Dotknij, aby ustawić status dla domowników",
+            on_click=pokaz_edycja_statusu if moge_dodawac else None,
+            tooltip="Dotknij, aby ustawić status dla domowników" if moge_dodawac else "Status od domowników",
+            # Podgląd: pustej zachęty „Dodaj status…” nie ma komu pokazywać.
+            visible=bool(moge_dodawac or wiadomosc_statusu),
         )
 
         kolumna_tekstowa = ft.Column([

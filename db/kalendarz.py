@@ -43,7 +43,7 @@ DNI_ZAPASU_KALENDARZA = 30
 TOLERANCJA_SERII_DNI = 3
 
 RODZAJE_KALENDARZA = ("dokument", "skarbiec", "rata", "cykliczny", "opony", "podzespol", "gwarancja_naprawy",
-                      "opony_wiek", "opony_bieznik")
+                      "opony_wiek", "opony_bieznik", "do_zrobienia")
 # Prognoza z kilometrów, która mimo to jedzie do kalendarza (koniec bieżnika — wybór Limaka): data
 # płynie z tempem jazdy, więc „terminy się zmieniły” dopiero przy przesunięciu o ponad tyle dni.
 RODZAJE_PROGNOZY_KALENDARZA = ("opony_bieznik",)

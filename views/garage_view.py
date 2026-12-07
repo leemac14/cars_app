@@ -83,6 +83,8 @@ class MagazynView(ft.View, utils.ZaznaczanieGrupowe):
         )
 
     def _fab_podzakladki(self):
+        if not db.czy_moge_dodawac(self.state.auto_id):
+            return None
         return utils.fab_animowany(ft.Icons.ADD, lambda e: utils.przejdz(self._page, self.trasa_fab))
 
     def _ustal_trase_fab(self):

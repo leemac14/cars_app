@@ -34,7 +34,9 @@ class OdczytyPrzebieguView(ft.View, utils.ZaznaczanieGrupowe):
             page, "Historia stanu licznika", "/", ikona=ft.Icons.SHOW_CHART,
             akcje_dodatkowe=[utils.przycisk_synchronizacji(page, utils.funkcja_szybkiej_synchronizacji(page, state.auto_id, "/przebieg"))] if wspolny_id else None
         )
-        fab = utils.fab_animowany(ft.Icons.ADD, lambda e: self._dialog_odczytu())
+        # Podgląd nie dopisuje odczytów — bez plusa, jak na pozostałych listach.
+        fab = (utils.fab_animowany(ft.Icons.ADD, lambda e: self._dialog_odczytu())
+               if db.czy_moge_dodawac(state.auto_id) else None)
 
         # --- ZMIENNE DLA GRUPOWEGO USUWANIA ---
         self.tryb_zaznaczania = False

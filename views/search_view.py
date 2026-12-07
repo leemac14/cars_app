@@ -18,14 +18,17 @@ IKONY_WYSZUKIWANIA = {
     "Odczyt licznika": (ft.Icons.SPEED, ft.Colors.BLUE_GREY_700),
     "Przejazd": (ft.Icons.ALT_ROUTE, ft.Colors.TEAL_600),
     "Dolewka": (ft.Icons.WATER_DROP, ft.Colors.BROWN_400),
+    "Dokument": (ft.Icons.FOLDER_SHARED, ft.Colors.BLUE_GREY_600),
+    "Zdjęcie karoserii": (ft.Icons.PHOTO_CAMERA, ft.Colors.PINK_700),
 }
 
 
 class SzukajView(ft.View):
     PODPOWIEDZ_STARTOWA = (
-        "Wpisz min. 2 znaki, aby przeszukać tankowania, serwis, wizyty, "
-        "inne koszty, warsztaty, wydatki cykliczne, zapisane trasy, przejazdy z ewidencji, checklisty, "
-        "notatki wpisów i listę Do zrobienia bieżącego pojazdu. Zamiast tekstu można "
+        "Wpisz min. 2 znaki, aby przeszukać tankowania, serwis, wizyty, inne koszty, dolewki, "
+        "magazyn i opony, dokumenty pojazdu, zdjęcia karoserii, warsztaty, wydatki cykliczne, "
+        "zapisane trasy, przejazdy z ewidencji, checklisty, odczyty licznika, notatki wpisów "
+        "i listę Do zrobienia bieżącego pojazdu. Zamiast tekstu można "
         "wpisać okres („marzec 2026”, „ostatni tydzień”), pole („stacja:orlen”, "
         "„tag:ubezpieczenie”, „kategoria:opłaty”) albo kwotę („>1000”) — i łączyć to ze sobą. "
         "Szukanie obejmuje też EKRANY aplikacji — wpisz „rok”, „budżet” albo „przebieg”, "

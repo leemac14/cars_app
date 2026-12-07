@@ -354,6 +354,8 @@ def podpis_odliczania(pozycja, j=None):
         return _zdanie_drugiego_licznika(pozycja["drugi"])
     if rodzaj == "rata" and pozycja.get("rata"):
         return podpis_postepu_raty(pozycja["rata"])
+    if rodzaj == "do_zrobienia" and pozycja.get("do_zrobienia"):
+        return podpis_do_zrobienia(pozycja["do_zrobienia"], j)
     if rodzaj == "gwarancja_naprawy" and pozycja.get("gwarancja"):
         gwarancja = pozycja["gwarancja"]
         return f"Wymiana {gwarancja['data']} · {db.zakres_gwarancji(gwarancja, j)}"
@@ -367,6 +369,19 @@ def podpis_odliczania(pozycja, j=None):
                 else "od zakupu")
         return f"Liczona {skad}: {pozycja['poczatek'].strftime('%d.%m.%Y')}"
     return None
+
+
+def podpis_do_zrobienia(pozycja, j=None):
+    """„Do zrobienia · priorytet wysoki · także przy 115 000 km · ok. 500,00 zł” — skąd wiersz,
+    drugi termin pozycji (ten, który nie prowadzi) i szacowany koszt."""
+    czesci = ["Do zrobienia", f"priorytet {str(pozycja.get('priorytet') or '').lower()}"]
+    if pozycja.get("pierwsze") == "km" and pozycja.get("termin"):
+        czesci.append(f"także do {pozycja['termin'].strftime('%d.%m.%Y')}")
+    elif pozycja.get("pierwsze") == "data" and pozycja.get("termin_km"):
+        czesci.append(f"także przy {formatuj_dystans(pozycja['termin_km'], 0, db.jednostka_dystansu(j))}")
+    if pozycja.get("szacowany_koszt"):
+        czesci.append(f"ok. {formatuj_liczba(pozycja['szacowany_koszt'])} {symbol_waluty()}")
+    return " · ".join(czesci)
 
 
 def podpis_postepu_raty(harmonogram):
@@ -502,6 +517,7 @@ __all__ = [
     "parsuj_float",
     "parsuj_int",
     "podpis_odliczania",
+    "podpis_do_zrobienia",
     "podpis_postepu_raty",
     "polacz_linie_opisu",
     "stan_odliczan",

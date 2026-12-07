@@ -123,6 +123,8 @@ def opis_pozycji_osi(pozycja, j=None):
         czesci = [opis_odliczania(pozycja["zrodlo"], j)]
         if pozycja.get("najpozniej"):
             czesci.append(f"najpóźniej {kiedy_osi(pozycja.get('dni'))}")
+        if rodzaj == "do_zrobienia":
+            czesci.append("z listy Do zrobienia")
     elif rodzaj == "budzet":
         czesci = _opis_budzetu(pozycja["budzet"])
     elif rodzaj == "opony_bieznik":

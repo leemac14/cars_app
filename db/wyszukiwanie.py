@@ -16,6 +16,7 @@ from .raty import czy_rata, etykieta_umowy
 from .rejestry import opis_okresu_dni
 from .ewidencja import opis_trasy, tekst_km_przejazdu
 from .awarie import ETYKIETY_RODZAJU_SERWISU, SERWIS_PLANOWE, rodzaj_serwisu
+from .dokumenty import ETYKIETY_DOKUMENTOW
 from .dolewki import tekst_litrow
 
 
@@ -552,7 +553,7 @@ def wyszukiwanie_po_kwocie(auto_id, dolna, gorna):
         c.execute("SELECT id, nazwa, cena, ilosc, jednostka FROM magazyn_czesci WHERE auto_id=?", (auto_id,))
         for r in c.fetchall():
             dodaj("Magazyn", str(r["nazwa"]), r["cena"],
-                  f"{formatuj_liczba_eksport(r['ilosc'], 2)} {r['jednostka'] or 'szt'}", "", "/magazyn")
+                  f"{formatuj_liczba_eksport(r['ilosc'], 2)} {r['jednostka'] or 'szt'}", "", "/magazyn/czesci")
 
         c.execute("SELECT id, sezon, rozmiar, marka_model, cena, data_zakupu FROM zestawy_opon WHERE auto_id=?", (auto_id,))
         for r in c.fetchall():
@@ -734,7 +735,7 @@ def _wszystkie_wpisy(auto_id):
             if r["sklep"]:
                 opis += f" • {r['sklep']}"
             # Sklep jest polem (`sklep:inter cars`) i trafia do szukania tekstowego.
-            wpisy.append(_wpis("Magazyn", r["nazwa"], opis, r["data_zakupu"], "/magazyn",
+            wpisy.append(_wpis("Magazyn", r["nazwa"], opis, r["data_zakupu"], "/magazyn/czesci",
                                kwota=r["cena"], kategoria=r["kategoria"],
                                jednostka=r["jednostka"], notatka=r["notatki"], sklep=r["sklep"]))
 
@@ -803,6 +804,26 @@ def _wszystkie_wpisy(auto_id):
             wpisy.append(_wpis("Podzespół", r["nazwa"],
                                " • ".join(czesci) if czesci else "Brak ustawionego interwału",
                                "", f"/historia/{r['id']}"))
+
+        # Skarbiec dokumentów: rodzaj jako kategoria (wybrany z listy, więc to dane), numer w tekście.
+        c.execute("SELECT id, rodzaj, nazwa, numer, data_wystawienia, data_waznosci, notatki "
+                  "FROM dokumenty_pojazdu WHERE auto_id=?", (auto_id,))
+        for r in c.fetchall():
+            rodzaj = ETYKIETY_DOKUMENTOW.get(r["rodzaj"], "Dokument")
+            czesci = [rodzaj] if r["nazwa"] else []
+            if r["numer"]:
+                czesci.append(f"nr {r['numer']}")
+            if r["data_waznosci"]:
+                czesci.append(f"ważny do {r['data_waznosci']}")
+            wpisy.append(_wpis("Dokument", r["nazwa"] or rodzaj, " • ".join(czesci), r["data_wystawienia"],
+                               "/dokumenty", tekst_dodatkowy=r["numer"], kategoria=rodzaj, notatka=r["notatki"]))
+
+        c.execute("SELECT id, data, strefa, opis, typ_porownania FROM zdjecia_karoserii WHERE auto_id=?", (auto_id,))
+        for r in c.fetchall():
+            typ_zdjecia = str(r["typ_porownania"] or "")
+            podpis = " • ".join(x for x in [r["opis"], typ_zdjecia if typ_zdjecia != "Brak" else ""] if x)
+            wpisy.append(_wpis("Zdjęcie karoserii", r["strefa"], podpis, r["data"],
+                               f"/karoseria/edytuj/{r['id']}", opis=r["opis"], notatka=r["opis"]))
 
     return wpisy
 

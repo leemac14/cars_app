@@ -52,6 +52,8 @@ class BudzetView(ft.View):
         stany = {(s["kategoria"], s["okres"]): s for s in db.stan_budzetow(self.state.auto_id)}
 
         self.pola = {}
+        # Podgląd widzi limity i paski, ale ich nie ustawia.
+        self.moge_zmieniac = db.czy_moge_dodawac(self.state.auto_id)
         elementy = [self._naglowek(wspolny_id)]
 
         for okres, etykieta_okresu in db.OKRESY_BUDZETU.items():
@@ -62,7 +64,7 @@ class BudzetView(ft.View):
                     label=f"{etykieta_kat} ({utils.symbol_waluty()})",
                     value=utils.formatuj_liczba(kwota, 0) if kwota else "",
                     hint_text="puste = bez limitu",
-                    keyboard_type=ft.KeyboardType.NUMBER,
+                    keyboard_type=ft.KeyboardType.NUMBER, read_only=not self.moge_zmieniac,
                     **utils.styl_pola(page=page)
                 )
                 self.pola[(kategoria, okres)] = pole
@@ -85,7 +87,8 @@ class BudzetView(ft.View):
             ))
 
         elementy.append(self._nota_o_liczeniu())
-        elementy.append(utils.przyciski_akcji(page, "Zapisz limity", self.zapisz, "/"))
+        if self.moge_zmieniac:
+            elementy.append(utils.przyciski_akcji(page, "Zapisz limity", self.zapisz, "/"))
         elementy.append(utils.dol_bezpieczny(10))
 
         super().__init__(
@@ -126,6 +129,8 @@ class BudzetView(ft.View):
         )
 
     def zapisz(self, e):
+        if utils.odmowa_podgladu(self._page, self.state.auto_id):
+            return
         # Najpierw sprawdzamy WSZYSTKIE pola, a dopiero potem zapisujemy. Zapis
         # w trakcie sprawdzania zostawiałby przy literówce w jednym polu połowę
         # limitów zmienionych, a połowę nie — i nie byłoby po czym poznać, którą.

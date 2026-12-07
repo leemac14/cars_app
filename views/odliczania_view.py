@@ -124,14 +124,15 @@ class OdliczaniaView(ft.View):
         )
 
     def _trasa(self, pozycja):
-        """Dokąd prowadzi wiersz. Formularz dokumentów i podzespołu to zmiana
-        danych, więc podgląd dostaje Kartę pojazdu albo nic."""
+        """Dokąd prowadzi wiersz. Formularz dokumentów to zmiana danych, więc
+        podgląd dostaje Kartę pojazdu; reszta to ekrany do oglądania."""
         if not self.podglad:
             return pozycja["trasa"]
         if pozycja["rodzaj"] in ("dokument", "gwarancja_km"):
             return "/pojazd"
-        # Harmonogram rat to ekran do oglądania — zapłatę i tak blokuje rola.
-        if pozycja["rodzaj"] in ("przebieg", "gwarancja_naprawy", "rata", "skarbiec"):
+        # Historia podzespołu, harmonogram rat i lista Do zrobienia to ekrany
+        # do oglądania — zmianę i tak blokuje rola.
+        if pozycja["rodzaj"] in ("przebieg", "gwarancja_naprawy", "rata", "skarbiec", "podzespol", "do_zrobienia"):
             return pozycja["trasa"]
         return None
 

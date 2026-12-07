@@ -27,6 +27,7 @@ from .kopie import stan_kopii_zapasowej
 from .ewidencja import nazwa_miesiaca, przypomnienie_ewidencji, tekst_km_przejazdu
 from .dokumenty import terminy_skarbca
 from .dolewki import sygnaly_plynow
+from .do_zrobienia import terminy_do_zrobienia
 from .opony import sygnaly_opon
 from .zdrowie_danych import przeglad_danych_nalezny
 
@@ -190,7 +191,7 @@ def _policz_powiadomienia(auto_id, prog_km, prog_dni, pomin_wyciszone):
                 # Te same zdania osobno — panel powiadomień stawia je w dwóch
                 # wierszach, żeby licznik, który przyjdzie pierwszy, stał na górze.
                 "linie_opisu": linie,
-                "status": stan["status"], "trasa": f"/zadanie/edytuj/{z['id']}",
+                "status": stan["status"], "trasa": f"/historia/{z['id']}",
                 "klucz": f"podzespol:{z['id']}",
             })
 
@@ -333,13 +334,14 @@ def _policz_powiadomienia(auto_id, prog_km, prog_dni, pomin_wyciszone):
                 opis = "Brak na stanie" if ilosc_m <= 0 else f"Zostało {utils.tekst_ilosci(ilosc_m)} {jednostka_m}"
                 wyniki.append({
                     "typ": "magazyn", "tytul": m["nazwa"], "opis": opis,
-                    "status": s, "trasa": "/magazyn",
+                    "status": s, "trasa": "/magazyn/czesci",
                     "klucz": f"magazyn:{m['id']}",
                 })
 
     # Zużycie oleju (wysokie albo rosnące) i ubytek płynu w układzie zamkniętym — o stanie auta,
     # więc przed przypomnieniami o danych. Sprzedane auto już nie przypomina.
     if not (w and w["status"] == STATUS_POJAZDU_SPRZEDANY):
+        wyniki.extend(_powiadomienia_do_zrobienia(auto_id, aktualny_przebieg, sredni_dzienny_przebieg, prog_dni, dzis))
         wyniki.extend(sygnaly_plynow(auto_id, dzis))
         # Bieżnik zamontowanych opon poniżej progu sezonu i opony po 10 latach od produkcji.
         wyniki.extend(sygnaly_opon(auto_id))
@@ -424,6 +426,27 @@ def _powiadomienie_o_odczycie(auto_id, dzis, aktualny_przebieg=None, sredni_dzie
 # Baner na kokpicie od pierwszego szkicu, dzwonek dopiero, gdy najstarszy leży
 # DNI_PRZYPOMNIENIA_SZKICU dni. Klucz = id najstarszego szkicu (nowy paragon nie zapala
 # odznaki drugi raz); drzemka trzyma się tego szkicu.
+
+def _powiadomienia_do_zrobienia(auto_id, przebieg, sredni_dzienny, prog_dni, dzis):
+    """Pozycje „Do zrobienia” po terminie albo blisko niego (dzień lub przebieg) — te same,
+    które lista maluje na ostrzegawczo (db.terminy_do_zrobienia)."""
+    wyniki = []
+    for t in terminy_do_zrobienia(auto_id, przebieg or None, sredni_dzienny, prog_dni, dzis):
+        if t["status"] == "ok":
+            continue
+        if t["pierwsze"] == "km":
+            zostalo = t["zostalo_km"]
+            zdanie = (f"Zostało {tekst_dystansu(zostalo)}" if zostalo > 0
+                      else f"Przekroczono o {tekst_dystansu(-zostalo)}" if zostalo < 0 else "Przebieg terminu osiągnięty")
+        else:
+            zdanie = opis_terminu_dni(t["dni"])
+        wyniki.append({
+            "typ": "do_zrobienia", "tytul": t["tytul"], "opis": zdanie,
+            "status": "przeterminowane" if t["status"] == "po_terminie" else "pilne",
+            "trasa": "/do-zrobienia/lista", "klucz": f"do_zrobienia:{t['id']}",
+        })
+    return wyniki
+
 
 # Powiadomienia o DANYCH, nie o aucie — porównanie pojazdów ich nie liczy.
 TYPY_POWIADOMIEN_O_DANYCH = ("licznik", "szkice", "kopia", "ewidencja", "zdrowie")

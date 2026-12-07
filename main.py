@@ -59,6 +59,13 @@ from views.wykres_view import WykresView
 
 AKCJE_DODAWANIA = ("nowy", "nowa", "nowe")
 
+# Adresy, które tylko wybierają podzakładkę ekranu: (ekran, ogon) -> (pole AppState, wartość).
+PODZAKLADKI_Z_ADRESU = {
+    ("magazyn", "czesci"): ("magazyn_zakladka", 1),
+    ("magazyn", "opony"): ("magazyn_zakladka", 0),
+    ("do-zrobienia", "lista"): ("do_zrobienia_podzakladka", 0),
+}
+
 # Trasa -> tabela, w której siedzi edytowany rekord. Wyłącznie te z podpisem
 # autora; reszta formularzy dotyczy wspólnego inwentarza pojazdu.
 TABELE_TRAS = {
@@ -640,6 +647,14 @@ def main(page: ft.Page):
         # zgłoszenia, której nikt nigdy nie pamięta.
         log.zapisz(f"ekran: {trasa}")
         segmenty = [s for s in trasa.split("/") if s != ""]
+
+        # Adres z wybraną podzakładką (dzwonek, wyszukiwarka, obserwacje, kondycja): stan idzie
+        # do AppState, adres wraca do ekranu — odświeżenie nie cofa ręcznie zmienionej podzakładki.
+        podzakladka = PODZAKLADKI_Z_ADRESU.get(tuple(segmenty)) if len(segmenty) == 2 else None
+        if podzakladka:
+            setattr(app_state, podzakladka[0], podzakladka[1])
+            trasa = page.route = f"/{segmenty[0]}"
+            segmenty = segmenty[:1]
 
         # Historia „ostatnio używanych ekranów” zapisuje się TUTAJ, w jednym
         # miejscu — niezależnie od tego, czy ekran otwarto z menu bocznego,

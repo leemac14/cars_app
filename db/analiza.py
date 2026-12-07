@@ -1656,7 +1656,7 @@ def obserwacje_analityczne(auto_id, limit=None):
             tekst += " Podrożały też: " + ", ".join(
                 f"„{q['nazwa']}” (+{formatuj_liczba_eksport(q['proc'], 0)}%)" for q in podwyzki[1:3]) + "."
         obserwacje.append(_obserwacja(
-            "czesci_drozeja", "neutralny", "czesci", "Części drożeją", tekst, 35, "/magazyn",
+            "czesci_drozeja", "neutralny", "czesci", "Części drożeją", tekst, 35, "/magazyn/czesci",
         ))
 
     # 12. Awarie kontra eksploatacja — suma serwisu rośnie też wtedy, gdy po prostu

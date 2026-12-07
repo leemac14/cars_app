@@ -399,6 +399,18 @@ def odsiej_akcje(auto_id, pozycje, tabela=None, rekord_id=None, autor=None):
     }]
 
 
+KOMUNIKAT_PODGLADU = "Ten pojazd masz w trybie tylko do odczytu — możesz go oglądać, ale nie zmieniać."
+
+
+def odmowa_podgladu(page: ft.Page, auto_id):
+    """True i wyjaśnienie, gdy pojazd jest tylko do odczytu. Strażnik okienek, które
+    DOPISUJĄ dane poza trasami routera (odczyt licznika, checklista, budżet, zapisana trasa)."""
+    if wolno_dodawac(auto_id):
+        return False
+    pokaz_komunikat(page, KOMUNIKAT_PODGLADU, KOLOR_STATUS["warning"])
+    return True
+
+
 def zablokowane(page: ft.Page, auto_id, autor=None, pokaz=True):
     """„Czy to zabronione?” przed każdą akcją zmieniającą dane; True i domyślnie
     wyjaśnienie. Trzecia warstwa (po wyzwalaczu w Supabase i pakiecie sync/) — żeby nie
@@ -408,7 +420,7 @@ def zablokowane(page: ft.Page, auto_id, autor=None, pokaz=True):
     if pokaz:
         rola = db.rola_pojazdu(auto_id)
         if rola == db.ROLA_PODGLAD:
-            tekst = "Ten pojazd masz w trybie tylko do odczytu — możesz go oglądać, ale nie zmieniać."
+            tekst = KOMUNIKAT_PODGLADU
         else:
             tekst = "To nie jest Twój wpis. Jako współautor zmieniasz tylko to, co sam dodałeś."
         pokaz_komunikat(page, tekst, KOLOR_STATUS["warning"])
@@ -513,6 +525,7 @@ __all__ = [
     "funkcja_szybkiej_synchronizacji",
     "odsiej_akcje",
     "opis_bledu_synchronizacji",
+    "odmowa_podgladu",
     "pasek_roli",
     "podsumowanie_konfliktow",
     "podsumowanie_odrzuconych",

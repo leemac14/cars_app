@@ -80,8 +80,8 @@ class MiksinZakladkiSerwis:
             self.elementy.append(utils.ekran_braku_danych(
                 ikona=ft.Icons.HANDYMAN,
                 tytul="Brak podzespołów",
-                opis="Dodaj części (np. olej, filtry, rozrząd), aby śledzić wymiany i interwały.",
-                tekst_przycisku="Dodaj część",
+                opis="Dodaj podzespoły (np. olej, filtry, rozrząd), aby śledzić wymiany i interwały.",
+                tekst_przycisku="Dodaj podzespół",
                 on_click=lambda e: utils.przejdz(self._page, "/zadanie/nowy")
             ))
         else:
