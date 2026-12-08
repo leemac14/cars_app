@@ -104,11 +104,11 @@ def test_wersja_aplikacji_to_najnowsze_wydanie_a_numery_sa_datami():
 
 
 def test_pyproject_niesie_te_sama_wersje_i_nic_wiecej():
-    """`flet build apk` bierze stąd wersję widoczną w Androidzie. `name`
-    i `dependencies` zmieniłyby nazwę paczki i źródło zależności buildu."""
+    """`flet build apk` bierze stąd wersję widoczną w Androidzie. `name` zmieniłby nazwę paczki;
+    `dependencies` są świadomie (rozszerzenie płatności) — ich zgodność: test_premium.py."""
     with open(KORZEN / "pyproject.toml", "rb") as plik:
         projekt = tomllib.load(plik)["project"]
-    assert projekt == {"version": WERSJA}, (
+    assert projekt.get("version") == WERSJA and set(projekt) <= {"version", "dependencies"}, (
         f"pyproject.toml ma [project] {projekt}, a najnowsze wydanie w db/nowosci.py to {WERSJA} — "
         "nowe wydanie zmienia oba miejsca naraz"
     )

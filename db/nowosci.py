@@ -28,6 +28,20 @@ from .ustawienia import (
 # `schemat` tylko przy wydaniach sprzed tego ekranu: NAJNIŻSZY schemat bazy, przy którym
 # telefon ma CAŁE wydanie. Nowym niepotrzebny.
 NOWOSCI = [
+    {"wersja": "2026.12.8.3", "pozycje": [
+        {"tytul": "Premium w wersji ze Sklepu Play", "ikona": "WORKSPACE_PREMIUM", "ekran": "premium",
+         "opis": "Jednorazowy zakup wyłącza reklamy, odblokowuje drugie i kolejne własne auto oraz udostępnianie "
+                 "pojazdu. Wszystko, co już wpisane, zostaje dostępne także bez niego."},
+        {"tytul": "Zgoda na reklamy w Ustawieniach", "ikona": "PRIVACY_TIP", "ekran": "polityka",
+         "opis": "W wersji ze Sklepu Play bez Premium Google pyta przy starcie o zgodę na reklamy dopasowane do "
+                 "Ciebie, a zmienisz ją w Ustawieniach › O aplikacji. Polityka prywatności mówi, co widzi sieć "
+                 "reklamowa."},
+    ]},
+    {"wersja": "2026.12.8.2", "pozycje": [
+        {"tytul": "Bezpieczniejsze współdzielenie", "ikona": "SHIELD", "ekran": "wspoldzielenie",
+         "opis": "Nowe kody zaproszeń mają 10 znaków, a telefon sam odnawia dostęp do wspólnego pojazdu, "
+                 "gdy chmura zaloguje go od nowa."},
+    ]},
     {"wersja": "2026.12.8", "pozycje": [
         {"tytul": "Polityka prywatności", "ikona": "PRIVACY_TIP", "ekran": "polityka",
          "opis": "W Ustawieniach › O aplikacji jest polityka prywatności: co zostaje w telefonie, co trafia "

@@ -32,6 +32,8 @@ from .pojazd import *
 from .start import *
 from .system import *
 from .komponenty import *
+from .reklamy import *
+from .premium import *
 from .warsztaty import *
 from .ceny_czesci import *
 from .awarie import *
@@ -81,6 +83,8 @@ from . import (
     start,
     system,
     komponenty,
+    reklamy,
+    premium,
     warsztaty,
     ceny_czesci,
     awarie,

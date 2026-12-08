@@ -26,6 +26,7 @@ USTAWIENIA_INTERFEJSU = frozenset({
     "ostatnie_wyszukiwania",        # db.KLUCZ_HISTORII_WYSZUKIWAN
     "okno_przyszlosci",             # db.KLUCZ_OKNA_PRZYSZLOSCI
     "kalendarz_eksport",            # db.KLUCZ_EKSPORTU_KALENDARZA
+    "premium_kupione",              # db.KLUCZ_PREMIUM
 })
 
 # Układ kokpitu: wspólny „kokpit_widgety” i per pojazd „kokpit_widgety_<id>”.

@@ -1,0 +1,20 @@
+name: flet_platnosci
+description: Płatności Google Play (in_app_purchase) jako usługa Fleta dla LEEMAC APP.
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: '>=3.2.3 <4.0.0'
+  flutter: ">=1.17.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Wersję Fleta ustala build aplikacji (dependency_overrides w szablonie flet build).
+  flet: any
+
+  # Biblioteka Google Play Billing 8+ (wymagana przez Sklep Play od 2026 r.) jest od
+  # in_app_purchase_android 0.5.0; obie wersje wymagają Fluttera 3.44, czyli tego z buildu.
+  in_app_purchase: ^3.2.0
+  in_app_purchase_android: ^0.5.0

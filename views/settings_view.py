@@ -571,6 +571,16 @@ class UstawieniaView(ft.View):
                     ft.FilledTonalButton("Otwórz", icon=ft.Icons.ARROW_FORWARD,
                                          on_click=lambda e: utils.przejdz(self._page, "/polityka")),
                 ], spacing=utils.SPACING["sm"], vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                ft.Row([
+                    ft.Icon(ft.Icons.WORKSPACE_PREMIUM, size=20, color=utils.KOLOR_STATUS["accent"]),
+                    ft.Column([
+                        utils.wartosc("Premium"),
+                        utils.podpis(self._opis_premium()),
+                    ], spacing=0, tight=True, expand=True),
+                    ft.FilledTonalButton("Otwórz", icon=ft.Icons.ARROW_FORWARD,
+                                         on_click=lambda e: utils.przejdz(self._page, "/premium")),
+                ], spacing=utils.SPACING["sm"], vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                *self._wiersz_prywatnosci_reklam(),
                 ft.Column([
                     self.e_nowosci,
                     ft.Text(
@@ -584,6 +594,31 @@ class UstawieniaView(ft.View):
             ],
             f"O aplikacji · wersja {wersja}", ft.Icons.INFO_OUTLINE, domyslnie_otwarte=False, page=self._page
         )
+
+    @staticmethod
+    def _opis_premium():
+        if not db.wersja_sklepowa():
+            return "Ta wersja ma wszystko odblokowane"
+        if db.czy_premium_kupione():
+            return "Kupione — bez reklam i bez limitu aut"
+        return "Bez reklam, więcej aut i udostępnianie"
+
+    def _wiersz_prywatnosci_reklam(self):
+        """Stałe wejście do zmiany zgody na reklamy (RODO) — tylko gdy są reklamy."""
+        if not db.czy_pokazywac_reklamy():
+            return []
+
+        async def zmien(e):
+            await utils.pokaz_opcje_prywatnosci_reklam(self._page)
+
+        return [ft.Row([
+            ft.Icon(ft.Icons.ADS_CLICK, size=20, color=ft.Colors.PRIMARY),
+            ft.Column([
+                utils.wartosc("Prywatność reklam"),
+                utils.podpis("Zgoda na reklamy dopasowane do Ciebie"),
+            ], spacing=0, tight=True, expand=True),
+            ft.FilledTonalButton("Zmień", icon=ft.Icons.TUNE, on_click=zmien),
+        ], spacing=utils.SPACING["sm"], vertical_alignment=ft.CrossAxisAlignment.CENTER)]
 
     # ================= KOPIA ZAPASOWA =================
 

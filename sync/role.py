@@ -2,8 +2,13 @@
 `_wolno_wypchnac_zmiane` druga warstwa, wyzwalacz w Supabase
 (supabase/role_wspoldzielenia.sql) trzecia."""
 
+import secrets
+
 import db
-import uuid as uuid_lib
+import log
+
+# (uid, wspolny_pojazd_id) potwierdzone w tym uruchomieniu — członkostwo odnawiamy raz na sesję.
+_CZLONKOSTWA_POTWIERDZONE = set()
 
 
 def czy_udostepniony(auto_id):
@@ -17,7 +22,23 @@ def czy_udostepniony(auto_id):
 
 
 def _nowy_kod():
-    return uuid_lib.uuid4().hex[:6].upper()
+    """10 znaków szesnastkowych (od 2026.12.8.2); starsze kody mają 6 i działają dalej."""
+    return secrets.token_hex(5).upper()
+
+
+def odnow_czlonkostwo(klient, uid, wspolny_id, kod):
+    """Raz na uruchomienie telefon z zapisanym kodem pełnym potwierdza w chmurze, że jest
+    uczestnikiem pojazdu — po utracie sesji anonimowej (nowy uid) wraca tak na listę, bo Supabase
+    pokazuje wpisy tylko uczestnikom (supabase/napraw_bezpieczenstwo.sql)."""
+    if not (uid and wspolny_id and kod) or (uid, wspolny_id) in _CZLONKOSTWA_POTWIERDZONE:
+        return False
+    try:
+        wynik = klient.rpc("dolacz_do_pojazdu", {"p_kod": kod}).execute()
+    except Exception:
+        log.polkniety("odnowienie członkostwa we współdzielonym pojeździe")
+        return False
+    _CZLONKOSTWA_POTWIERDZONE.add((uid, wspolny_id))
+    return bool(wynik.data)
 
 
 def _wolno_wypchnac_zmiane(auto_id, rola, tabela, wiersz):
@@ -35,7 +56,9 @@ def _wolno_wypchnac_zmiane(auto_id, rola, tabela, wiersz):
 
 
 __all__ = [
+    "_CZLONKOSTWA_POTWIERDZONE",
     "_nowy_kod",
     "_wolno_wypchnac_zmiane",
     "czy_udostepniony",
+    "odnow_czlonkostwo",
 ]

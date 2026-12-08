@@ -53,8 +53,11 @@ class WspoldzielenieView(ft.View):
             ] + [self._wiersz_opisu_roli(rola, ikona, opis) for _, rola, ikona, opis in utils.OPIS_KODOW] + [
                 ft.Container(height=6),
                 ft.Button("Udostępnij ten pojazd", on_click=self._udostepnij,
-                                  bgcolor=ft.Colors.PRIMARY, color=ft.Colors.ON_PRIMARY)
-            ], "Udostępnij", ft.Icons.SHARE, domyslnie_otwarte=True))
+                          icon=None if db.wolno_udostepnic_pojazd() else ft.Icons.LOCK_OUTLINE,
+                          bgcolor=ft.Colors.PRIMARY, color=ft.Colors.ON_PRIMARY)
+            ] + ([] if db.wolno_udostepnic_pojazd() else [utils.podpis(
+                "Zakładanie współdzielenia jest w Premium. Dołączanie kodem do cudzego auta — bez opłat."
+            )]), "Udostępnij", ft.Icons.SHARE, domyslnie_otwarte=True))
 
         elementy.append(self._karta_dolaczenia())
 
@@ -399,6 +402,11 @@ class WspoldzielenieView(ft.View):
         )
 
     def _udostepnij(self, e):
+        # Kłódka Premium (wersja ze sklepu): zakładanie współdzielenia; dołączanie jest wolne.
+        if not db.wolno_udostepnic_pojazd():
+            utils.pokaz_premium(self._page, "wspoldzielenie")
+            return
+
         async def _zrob():
             dlg = utils.pokaz_ladowanie(self._page, "Tworzenie udostępnionego pojazdu...")
             try:

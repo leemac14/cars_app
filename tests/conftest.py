@@ -27,6 +27,10 @@ KORZEN_PROJEKTU = KATALOG_TESTOW.parent
 
 if str(KORZEN_PROJEKTU) not in sys.path:
     sys.path.insert(0, str(KORZEN_PROJEKTU))
+# Rozszerzenie płatności instaluje dopiero `flet build` (dev_packages) — testy biorą je ze źródeł.
+ZRODLA_PLATNOSCI = KORZEN_PROJEKTU / "rozszerzenia" / "flet_platnosci" / "src"
+if str(ZRODLA_PLATNOSCI) not in sys.path:
+    sys.path.insert(0, str(ZRODLA_PLATNOSCI))
 
 # MUSI być przed importem db — patrz punkt 1 w docstringu.
 os.environ["FLET_APP_STORAGE_DATA"] = tempfile.mkdtemp(prefix="cars_app_testy_")

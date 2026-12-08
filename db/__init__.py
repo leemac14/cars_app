@@ -42,6 +42,7 @@ from .zdrowie_danych import *
 from .powiadomienia import *
 from .statystyki import *
 from .pojazd import *
+from .premium import *
 from .analiza import *
 from .tagi import *
 from .rejestry import *
@@ -102,6 +103,7 @@ from . import (
     powiadomienia,
     statystyki,
     pojazd,
+    premium,
     analiza,
     tagi,
     rejestry,

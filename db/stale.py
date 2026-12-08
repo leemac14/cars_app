@@ -13,6 +13,19 @@ PLIK_POLITYKI_PRYWATNOSCI = "docs/polityka-prywatnosci.md"
 ADRES_POLITYKI_PRYWATNOSCI = "https://leemac14.github.io/cars_app/polityka-prywatnosci.html"
 EMAIL_KONTAKTOWY = "kamilwroczynski@gmail.com"
 
+# Wersja ze Sklepu Play (ten sam identyfikator co [tool.sklep_play] w pyproject.toml) ma reklamy
+# i Premium; APK z WhatsAppa, komputer i testy mają wszystko odblokowane (db/premium.py).
+PAKIET_SKLEPU = "pl.leemac.app"
+# Produkt jednorazowy w Konsoli Play (Zarabianie › Produkty › Produkty w aplikacji).
+PRODUKT_PREMIUM = "premium"
+# AdMob: testowe identyfikatory Google, dopóki nie ma konta. Prawdziwe ID aplikacji idzie TU
+# i do pyproject.toml ([tool.flet.android.meta_data]), ID jednostki banera — tu (test_premium.py).
+ADMOB_WYDAWCA_TESTOWY = "ca-app-pub-3940256099942544"
+ADMOB_ID_APLIKACJI = "ca-app-pub-3940256099942544~3347511713"
+ADMOB_ID_BANERU = "ca-app-pub-3940256099942544/6300978111"
+# Stan zakupu opisuje urządzenie (konto Google), nie dane — kopia z innego telefonu go nie nadpisuje.
+PRZEDROSTEK_USTAWIEN_PREMIUM = "premium_"
+
 STORAGE_PATH = os.environ.get("FLET_APP_STORAGE_DATA", "")
 
 BAZA_DANYCH = os.path.join(STORAGE_PATH, 'flota_zadania.db')
@@ -469,6 +482,12 @@ __all__ = [
     "PLIK_POLITYKI_PRYWATNOSCI",
     "ADRES_POLITYKI_PRYWATNOSCI",
     "EMAIL_KONTAKTOWY",
+    "PAKIET_SKLEPU",
+    "PRODUKT_PREMIUM",
+    "ADMOB_WYDAWCA_TESTOWY",
+    "ADMOB_ID_APLIKACJI",
+    "ADMOB_ID_BANERU",
+    "PRZEDROSTEK_USTAWIEN_PREMIUM",
     "BAZA_DANYCH",
     "CHECKLISTA_PRZEDWYJAZDOWA",
     "DNI_KOSZA_DOMYSLNIE",

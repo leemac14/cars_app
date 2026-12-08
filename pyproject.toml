@@ -1,11 +1,22 @@
 # Wersja, którą Android pokazuje w informacjach o aplikacji — `flet build apk`
 # bierze ją stąd (--build-name). To ZAWSZE najnowsze wydanie z listy „Co nowego”
 # (db/nowosci.py, numer = data wydania); zgodności pilnuje tests/test_co_nowego.py.
-# Sekcja świadomie bez `name` i `dependencies`: zależności zostają z requirements.txt,
-# a `name` nic by nie dał — nazwę pod ikoną ustawia `product`, a identyfikator pakietu
-# jest przypięty w [tool.flet.android].
+# `dependencies` to requirements.txt (z niego instalują testy i .venv) plus lokalne
+# rozszerzenie płatności: gdy ta lista jest, `flet build` bierze zależności STĄD, a
+# requirements.txt pomija — zgodności obu pilnuje tests/test_premium.py. Sekcja świadomie
+# bez `name`: nazwę pod ikoną ustawia `product`, a identyfikator jest w [tool.flet.android].
 [project]
-version = "2026.12.8"
+version = "2026.12.8.3"
+dependencies = [
+    "flet==1.0.4",
+    "flet-charts==1.0.4",
+    "flet-camera==1.0.4",
+    "flet-ads==1.0.4",
+    "flet-platnosci",
+    "Pillow",
+    "fpdf2",
+    "supabase",
+]
 
 [tool.flet]
 # Nazwa pod ikoną na telefonie (bez niej Flet brał nazwę folderu, „cars_app”). Ta sama
@@ -17,7 +28,7 @@ artifact = "LEEMAC_APP"
 # numerem. Liczony z wersji: RRRRMMDD i dwie cyfry na kolejne wydanie dnia (2026.12.8 →
 # 2026120800, 2026.12.8.2 → 2026120802). Każde wydanie zmienia go razem z `version` —
 # pilnuje tests/test_sklep_play.py.
-build_number = 2026120800
+build_number = 2026120803
 # Logo: assets/icon.png (ikona i ekran powitalny w jasnym motywie), assets/splash_dark.png
 # (białe koło z autem w ciemnym — czarny dach na ciemnym tle by zniknął).
 
@@ -45,7 +56,14 @@ exclude = [
     # Skrypt wydania do Sklepu Play — narzędzie z komputera, nie część aplikacji.
     # `docs/` jedzie: ekran polityki prywatności czyta stamtąd ten sam tekst co strona.
     "zbuduj_do_sklepu.py",
+    # Źródła rozszerzenia płatności — do paczki jedzie zainstalowany pakiet (dev_packages niżej).
+    "rozszerzenia",
 ]
+
+[tool.flet.dev_packages]
+# Płatności Google Play (Premium): lokalne rozszerzenie Fleta, część Dart w
+# rozszerzenia/flet_platnosci/src/flutter. Bez sieci — build instaluje je z tego folderu.
+flet-platnosci = "rozszerzenia/flet_platnosci"
 
 [tool.flet.android]
 # Identyfikator pakietu przypięty: dotąd brał się z nazwy folderu (cars_app). Inny
@@ -80,6 +98,12 @@ legacy_packaging = true
 # zdjęcia (`enable_audio=False`). `false` wycina go z manifestu — inaczej Sklep Play
 # pokazuje „Mikrofon” wśród uprawnień. Pilnuje tests/test_sklep_play.py.
 "android.permission.RECORD_AUDIO" = false
+
+[tool.flet.android.meta_data]
+# AdMob (flet-ads) wymaga ID aplikacji w manifeście KAŻDEJ wersji — bez niego aplikacja pada
+# przy starcie, także APK z WhatsAppa (tam reklam nie ma, ale wtyczka startuje). Testowe ID
+# Google, dopóki nie ma konta AdMob; prawdziwe wpisz tu i w db/stale.py (ADMOB_ID_APLIKACJI).
+"com.google.android.gms.ads.APPLICATION_ID" = "ca-app-pub-3940256099942544~3347511713"
 
 [tool.flet.android.deep_linking]
 # Link zaproszenia carsapp://app/dolacz/<KOD> — kod QR na ekranie

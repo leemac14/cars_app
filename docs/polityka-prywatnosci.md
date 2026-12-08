@@ -2,7 +2,7 @@
 
 Obowiązuje od 8 grudnia 2026 r.
 
-LEEMAC APP to aplikacja do prowadzenia historii samochodu: tankowań, serwisu, kosztów, terminów i dokumentów. Ta polityka opisuje, jakie dane aplikacja przetwarza, gdzie je przechowuje i komu je przekazuje.
+LEEMAC APP to aplikacja do prowadzenia historii samochodu: tankowań, serwisu, kosztów, terminów i dokumentów. Ta polityka opisuje, jakie dane aplikacja przetwarza, gdzie je przechowuje i komu je przekazuje. Wersja pobrana ze Sklepu Play bez wykupionego Premium wyświetla reklamy — opisuje je osobny rozdział niżej.
 
 ## Kto odpowiada za dane
 
@@ -37,11 +37,23 @@ Dane współdzielonego pojazdu zostają na serwerze, dopóki o ich usunięcie ni
 - **Odnośniki.** Niektóre przyciski otwierają w przeglądarce strony zewnętrzne, na przykład Mapy Google, sklepy z częściami albo historiapojazdu.gov.pl. Tam obowiązują zasady prywatności tych serwisów.
 - **Udostępnianie plików.** Raporty PDF, eksporty, plik pojazdu, terminy do kalendarza i log diagnostyczny trafiają tylko tam, gdzie sam je wyślesz przyciskiem „Udostępnij” albo zapiszesz.
 
-Przy każdym połączeniu z serwerem (Supabase, NHTSA) jego operator widzi adres IP telefonu, jak przy każdej stronie internetowej.
+Przy każdym połączeniu z serwerem (Supabase, NHTSA, Google) jego operator widzi adres IP telefonu, jak przy każdej stronie internetowej.
+
+## Reklamy (wersja ze Sklepu Play bez Premium)
+
+Wersja pobrana ze Sklepu Play bez Premium wyświetla baner reklamowy pod listami i statystykami — nigdy w formularzach. Reklamy dostarcza Google AdMob (Google Ireland Limited). Żeby dobrać i wyświetlić reklamę, biblioteka Google Mobile Ads wysyła do Google: identyfikator reklamowy telefonu (zresetujesz go albo usuniesz w ustawieniach Androida), adres IP (z niego przybliżoną lokalizację), dane o telefonie i aplikacji (model, wersja systemu, język), informacje o wyświetleniach i kliknięciach reklam oraz dane diagnostyczne. To, co wpisujesz w aplikacji — pojazdy, wpisy, notatki, zdjęcia — do sieci reklamowej nie trafia.
+
+W Europejskim Obszarze Gospodarczym, Wielkiej Brytanii i Szwajcarii przy pierwszym uruchomieniu Google pyta o zgodę na reklamy dopasowane do Ciebie. Bez zgody widzisz reklamy niespersonalizowane albo ograniczone. Zgodę zmienisz albo wycofasz w każdej chwili: Ustawienia › O aplikacji › Prywatność reklam. Podstawą przetwarzania danych do reklam dopasowanych jest Twoja zgoda (art. 6 ust. 1 lit. a RODO). Jak Google korzysta z danych z aplikacji partnerów, opisuje strona [policies.google.com/technologies/partner-sites](https://policies.google.com/technologies/partner-sites).
+
+Z Premium reklam nie ma i aplikacja o nie nie pyta. Sama biblioteka reklamowa Google startuje jednak razem z aplikacją w każdej wersji i może przy tym wymienić z Google podstawowe dane techniczne telefonu.
+
+## Premium i płatności
+
+Premium kupujesz w Sklepie Play. Płatność obsługuje Google — aplikacja nie widzi numeru karty ani danych konta. Od Sklepu Play dostaje tylko informację, czy na koncie Google tego telefonu jest zakup Premium, i zapamiętuje ją w telefonie.
 
 ## Czego aplikacja nie robi
 
-Aplikacja nie wyświetla reklam, nie używa narzędzi analitycznych ani śledzących, nie tworzy profili użytkowników i nie sprzedaje danych.
+Poza reklamami opisanymi wyżej aplikacja nie używa narzędzi analitycznych ani śledzących, nie tworzy profili użytkowników i nie sprzedaje danych. Wersja z Premium nie wyświetla reklam.
 
 ## Twoje prawa
 

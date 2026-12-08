@@ -264,6 +264,11 @@ EKRANY = [
     {"id": "polityka", "tytul": "Polityka prywatności", "opis": "Jakie dane zostają w telefonie i jak je usunąć",
      "ikona": ft.Icons.PRIVACY_TIP, "grupa": "aplikacja", "trasa": "/polityka", "wymaga_pojazdu": False,
      "slowa": ["prywatność", "dane osobowe", "rodo", "usunięcie danych", "kontakt", "e-mail", "regulamin"]},
+    # Premium w wersji ze Sklepu Play (utils/premium.py); poza nią ekran mówi, że wszystko odblokowane.
+    {"id": "premium", "tytul": "Premium", "opis": "Bez reklam, więcej aut i udostępnianie",
+     "ikona": ft.Icons.WORKSPACE_PREMIUM, "grupa": "aplikacja", "trasa": "/premium", "wymaga_pojazdu": False,
+     "slowa": ["reklamy", "bez reklam", "zakup", "kupić", "odblokuj", "pełna wersja", "przywróć zakup",
+               "drugie auto"]},
     {"id": "motyw", "tytul": "Motyw aplikacji", "opis": "Jasny, ciemny albo według telefonu",
      "ikona": ft.Icons.BRIGHTNESS_AUTO, "grupa": "aplikacja", "akcja": "motyw", "wymaga_pojazdu": False,
      "slowa": ["ciemny", "jasny", "tryb nocny", "wygląd", "kolory"]},

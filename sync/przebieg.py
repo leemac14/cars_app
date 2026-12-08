@@ -9,7 +9,7 @@ from datetime import datetime
 
 from .stale import KONFIGURACJA_SYNC, SynchronizacjaWToku
 from .polaczenie import _upewnij_sesje
-from .role import czy_udostepniony
+from .role import czy_udostepniony, odnow_czlonkostwo
 from .nagrobki import _wypchnij_nagrobki
 from .konflikty import _konflikty_biezacej_synchronizacji, _odrzucone_biezacej_synchronizacji
 from .pomocnicze import _zapytanie_tabeli
@@ -59,6 +59,7 @@ def _synchronizuj_pod_zamkiem(auto_id, wspolny_id, pelne=False):
     # ----------------------------------------------------------------------
 
     klient, uid = _upewnij_sesje()
+    odnow_czlonkostwo(klient, uid, wspolny_id, czy_udostepniony(auto_id)[1])
     rola = db.rola_pojazdu(auto_id)
     _konflikty_biezacej_synchronizacji.clear()
     _odrzucone_biezacej_synchronizacji.clear()

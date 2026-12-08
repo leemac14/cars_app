@@ -63,6 +63,7 @@ class MainView(
         self._gotowy = False             # True dopiero po super().__init__ (patrz _po_zbudowaniu_zakladki)
         self.pasek_zakladek = None       # ustawiany niżej, razem z dolnym paskiem
         self._przelacznik_pojazdow = None  # ustawiane w buduj_naglowek_auta (showroom aut)
+        self.miejsce_na_reklame = None   # baner nad zakładkami (utils.dolacz_baner), tylko sklep bez Premium
         # --------------------------------------
         # --- CZTERY ZAKŁADKI = CZTERY POWODY, DLA KTÓRYCH SIĘ TU WCHODZI ---
         # Kokpit — co się dzieje z autem, Serwis — co trzeba zrobić, Koszty — ile
@@ -81,7 +82,13 @@ class MainView(
         )
         # Pusty garaż nie ma czego przełączać — cztery zakładki prowadziłyby na to samo
         # powitanie.
-        navbar = ft.SafeArea(content=self.pasek_zakladek, avoid_intrusions_top=False) if state.auto_id else None
+        # Wersja ze sklepu bez Premium: baner Serwisu, Kosztów i Analizy siedzi NAD paskiem
+        # zakładek, w dolnym pasku widoku — „+” stoi wtedy nad nim, a nie na reklamie.
+        pasek_dolny = self.pasek_zakladek
+        if state.auto_id and db.czy_pokazywac_reklamy():
+            self.miejsce_na_reklame = utils.miejsce_na_baner()
+            pasek_dolny = ft.Column([self.miejsce_na_reklame, self.pasek_zakladek], spacing=0, tight=True)
+        navbar = ft.SafeArea(content=pasek_dolny, avoid_intrusions_top=False) if state.auto_id else None
 
         if not self.state.auto_id:
             self.elementy.append(
@@ -308,6 +315,8 @@ class MainView(
         self._odswiez_szuflade()
         if self.pasek_zakladek is not None:
             self.pasek_zakladek.selected_index = zakladka
+        if self.miejsce_na_reklame is not None:
+            utils.dolacz_baner(self._page, self)
 
         # Zapisy, które przy starej drodze robił router (patrz
         # main.trasa_zmieniona): pamięć startu i historia „ostatnio używanych”.

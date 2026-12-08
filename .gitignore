@@ -201,3 +201,7 @@ flota.log*
 *.jks
 *.keystore
 key.properties
+
+# Kod Dart rozszerzenia płatności (rozszerzenia/flet_platnosci) leży w folderze lib/ —
+# wzorzec Pythona „lib/” wyżej wyciąłby go z repo.
+!rozszerzenia/*/src/flutter/*/lib/

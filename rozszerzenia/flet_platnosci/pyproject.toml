@@ -1,0 +1,20 @@
+# Rozszerzenie Fleta: płatności Google Play (in_app_purchase) dla LEEMAC APP.
+# Nie instaluje się ręcznie — `flet build` bierze je przez [tool.flet.dev_packages]
+# w pyproject.toml aplikacji i wkłada część Dart (src/flutter/flet_platnosci) do buildu.
+# Układ jak w oficjalnym flet-ads: pakiet Pythona + katalog flutter/ jako dane pakietu.
+[project]
+name = "flet-platnosci"
+version = "1.0.0"
+description = "Płatności Google Play (in_app_purchase) jako usługa Fleta."
+requires-python = ">=3.10"
+dependencies = []
+
+[tool.setuptools.package-data]
+"flutter.flet_platnosci" = [
+    "pubspec.yaml",
+    "lib/**",
+]
+
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"

@@ -47,6 +47,7 @@ from views.rok_view import RokWPigulceView
 from views.miesiac_view import MiesiacWPigulceView
 from views.co_nowego_view import CoNowegoView
 from views.polityka_view import PolitykaView
+from views.premium_view import PremiumView
 from views.raty_view import RatyView
 from views.ewidencja_view import EwidencjaPrzebieguView
 from views.dokumenty_view import DokumentyView
@@ -674,6 +675,12 @@ def main(page: ft.Page):
                 return
             segmenty = []
 
+        # Kłódka Premium (tylko wersja ze Sklepu Play): drugie własne auto zamiast formularza
+        # pokazuje ekran Premium. Wszystkie przyciski „Dodaj pojazd” idą przez ten adres.
+        if segmenty[:2] == ["auto", "nowy"] and not db.wolno_dodac_pojazd():
+            utils.pokaz_premium(page, "pojazd")
+            return
+
         page.views.clear()
         page.views.append(MainView(page, app_state, eksportuj_baze, importuj_baze, przelacz_tryb))
 
@@ -925,6 +932,8 @@ def main(page: ft.Page):
             ))
         elif segmenty[0] == "polityka":
             page.views.append(PolitykaView(page, app_state))
+        elif segmenty[0] == "premium":
+            page.views.append(PremiumView(page, app_state, segmenty[1] if len(segmenty) > 1 else None))
         elif segmenty[0] == "timeline":
             page.views.append(TimelineView(page, app_state))
         elif segmenty[0] == "szukaj":
@@ -950,6 +959,9 @@ def main(page: ft.Page):
             utils.pamietaj_pozycje(page, app_state, utils.przewijana_kontrolka(widok),
                                    lambda w=widok: utils.klucz_ekranu(w, app_state))
             utils.pilnuj_gestu_wstecz(widok)
+
+        # Baner reklamy pod listą albo statystyką na wierzchu (wersja ze sklepu bez Premium).
+        utils.dolacz_baner(page)
 
         page.update()
 
@@ -1060,6 +1072,19 @@ def main(page: ft.Page):
 
     with log.zmierz("pierwszy ekran"):
         utils.przejdz(page, trasa_startowa)
+
+    # Wersja ze Sklepu Play: najpierw Sklep Play mówi, czy kupiono Premium (kupujący nie zobaczy
+    # okna zgody ani banera), potem zgoda na reklamy i baner. Gdzie indziej obie od razu wracają.
+    async def _premium_i_reklamy():
+        try:
+            await utils.sprawdz_premium_po_starcie(page)
+        except Exception:
+            log.polkniety("sprawdzenie Premium przy starcie")
+        try:
+            await utils.przygotuj_reklamy(page)
+        except Exception:
+            log.polkniety("przygotowanie reklam przy starcie")
+    page.run_task(_premium_i_reklamy)
 
     log.zapisz(f"=== Start gotowy: {log.podsumowanie_pomiarow()} ===")
 

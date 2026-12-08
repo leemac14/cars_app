@@ -22,6 +22,9 @@ ZMIENNA_HASLA = "FLET_ANDROID_SIGNING_KEY_STORE_PASSWORD"
 NAJWIEKSZY_NUMER = 2_100_000_000
 WZOR_WERSJI = re.compile(r"(\d{4})\.(\d{1,2})\.(\d{1,2})(?:\.(\d{1,2}))?")
 WZOR_IDENTYFIKATORA = re.compile(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+")
+# AdMob (flet-ads): ID aplikacji w manifeście; testowy wydawca Google = db.ADMOB_WYDAWCA_TESTOWY.
+KLUCZ_ADMOB = "com.google.android.gms.ads.APPLICATION_ID"
+ADMOB_TESTOWY = "ca-app-pub-3940256099942544"
 
 
 class BladWydania(Exception):
@@ -57,6 +60,19 @@ def dane_wydania(pyproject: dict) -> tuple[str, int, str]:
     if not WZOR_IDENTYFIKATORA.fullmatch(identyfikator):
         raise BladWydania("pyproject.toml: brak poprawnego identyfikatora w [tool.sklep_play] bundle_id.")
     return wersja, numer, identyfikator
+
+
+def ostrzezenia_wydania(pyproject: dict) -> list[str]:
+    """Uwagi, które nie blokują testów zamkniętych; brak ID AdMob blokuje (aplikacja padłaby na starcie)."""
+    meta = pyproject.get("tool", {}).get("flet", {}).get("android", {}).get("meta_data", {})
+    id_admob = str(meta.get(KLUCZ_ADMOB, ""))
+    if not id_admob:
+        raise BladWydania(f"pyproject.toml: brak {KLUCZ_ADMOB} w [tool.flet.android.meta_data] — "
+                          "wtyczka reklam wyłożyłaby aplikację przy starcie.")
+    if id_admob.startswith(ADMOB_TESTOWY):
+        return ["reklamy mają TESTOWE identyfikatory AdMob — dobre do testów zamkniętych. Przed produkcją wpisz "
+                "prawdziwe: ID aplikacji w pyproject.toml i db/stale.py, ID banera w db/stale.py."]
+    return []
 
 
 def sciezka_klucza(srodowisko, dom: Path) -> Path:
@@ -145,11 +161,15 @@ def main(srodowisko=None, dom=None) -> int:
     dom = Path.home() if dom is None else dom
     try:
         with open(KORZEN / "pyproject.toml", "rb") as plik:
-            wersja, numer, identyfikator = dane_wydania(tomllib.load(plik))
+            pyproject = tomllib.load(plik)
+        wersja, numer, identyfikator = dane_wydania(pyproject)
+        ostrzezenia = ostrzezenia_wydania(pyproject)
     except BladWydania as ex:
         print(f"BŁĄD: {ex}")
         return 1
     print(f"LEEMAC APP {wersja} · numer kompilacji {numer} · identyfikator {identyfikator}")
+    for uwaga in ostrzezenia:
+        print(f"UWAGA: {uwaga}")
 
     klucz = sciezka_klucza(srodowisko, dom)
     keytool = znajdz_keytool(srodowisko, dom)

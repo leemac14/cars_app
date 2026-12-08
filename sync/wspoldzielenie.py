@@ -17,7 +17,7 @@ from .przebieg import synchronizuj_wszystko
 _WZOR_LINKU = re.compile(
     rf"{SCHEMAT_LINKU}://[^/\s]*/{TRASA_DOLACZENIA}/([0-9A-Za-z]+)", re.IGNORECASE
 )
-# Sam kod. Dzisiejsze mają 6 znaków (`_nowy_kod`), zapas na dłuższe w przyszłości.
+# Sam kod. Nowe mają 10 znaków (`_nowy_kod`), starsze 6 — oba działają.
 _WZOR_KODU = re.compile(r"[0-9A-Za-z]{4,16}")
 
 

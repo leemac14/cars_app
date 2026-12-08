@@ -18,6 +18,7 @@ from .dialogi import (
     otworz_dialog, pokaz_komunikat, pokaz_ladowanie, pokaz_ostrzezenie, przejdz, ukryj_ladowanie, zamknij_dialog,
 )
 from .komponenty import segmented_control
+from .premium import pokaz_premium
 from .kopie import czy_udostepniono, moment_kopii
 
 
@@ -322,6 +323,11 @@ def pokaz_podglad_pojazdu(page: ft.Page, state, sciezka, podglad):
     def wczytaj(zastap_id):
         def _klik(e):
             zamknij_dialog(page, dlg)
+            # Kłódka Premium: plik dokłada drugie własne, niesprzedane auto (zastąpienie i
+            # auto trafiające do Archiwum — bez kłódki).
+            if zastap_id is None and not podglad["sprzedany"] and not db.wolno_dodac_pojazd():
+                pokaz_premium(page, "pojazd")
+                return
 
             async def _wczytaj():
                 await _wczytaj_plik(page, state, sciezka, zastap_id)

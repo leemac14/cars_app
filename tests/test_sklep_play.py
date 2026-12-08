@@ -4,16 +4,19 @@ skrypt AAB (podpis tylko w jego procesie) i polityka prywatności — jeden teks
 import ast
 import os
 import pathlib
+import re
 import subprocess
 import sys
 import tomllib
 import zipfile
+from types import SimpleNamespace
 
 import flet as ft
 import pytest
 
 import db
 import pomoce
+import sync
 import utils
 import zbuduj_do_sklepu as sklep
 from views.polityka_view import tekst_polityki_prywatnosci
@@ -221,3 +224,79 @@ def test_polityka_z_routera_rejestru_i_ustawien(baza, monkeypatch):
     assert ekran["trasa"] == "/polityka" and ekran["wymaga_pojazdu"] is False
     ustawienia = pomoce.zbuduj_widok(UstawieniaView, pomoce.zbuduj_strone(), pomoce.stan_aplikacji())
     assert "Polityka prywatności" in pomoce.napisy(ustawienia)
+
+
+# --- Współdzielenie w publicznej aplikacji: długie kody i odnawianie członkostwa ---
+
+class _KlientChmury:
+    """Supabase w miniaturze: zapisuje wywołania RPC, oddaje `dane` albo rzuca `blad`."""
+
+    def __init__(self, dane=({"pojazd_id": "P-1", "nazwa": "Astra"},), blad=None):
+        self.wywolania, self.dane, self.blad = [], list(dane), blad
+
+    def rpc(self, nazwa, parametry):
+        klient = self
+
+        class _Wywolanie:
+            def execute(self):
+                klient.wywolania.append((nazwa, parametry))
+                if klient.blad:
+                    raise klient.blad
+                return SimpleNamespace(data=klient.dane)
+        return _Wywolanie()
+
+
+def test_nowe_kody_zaproszen_maja_10_znakow():
+    kody = {sync._nowy_kod() for _ in range(300)}
+    assert len(kody) == 300
+    assert all(re.fullmatch(r"[0-9A-F]{10}", kod) for kod in kody)
+    assert all(sync.kod_z_zaproszenia(kod) == kod for kod in sorted(kody)[:5]), "pole kodu przyjmuje długi kod"
+    assert sync.kod_z_zaproszenia("3F9A2C") == "3F9A2C", "stare 6-znakowe kody działają dalej"
+
+
+def test_odnowienie_czlonkostwa_raz_na_uruchomienie_i_po_nowej_sesji(monkeypatch):
+    monkeypatch.setattr(sync.role, "_CZLONKOSTWA_POTWIERDZONE", set())
+    klient = _KlientChmury()
+    assert sync.odnow_czlonkostwo(klient, "uid-1", "P-1", "ABC123") is True
+    assert sync.odnow_czlonkostwo(klient, "uid-1", "P-1", "ABC123") is False
+    assert klient.wywolania == [("dolacz_do_pojazdu", {"p_kod": "ABC123"})]
+    assert sync.odnow_czlonkostwo(klient, "uid-2", "P-1", "ABC123") is True, "nowa sesja anonimowa = nowy uid"
+    assert len(klient.wywolania) == 2
+    assert sync.odnow_czlonkostwo(klient, "uid-3", "P-1", None) is False, "gość z kodem roli nie trzyma kodu"
+    assert len(klient.wywolania) == 2
+
+
+def test_odnowienie_bez_sieci_probuje_przy_nastepnej_synchronizacji(monkeypatch):
+    monkeypatch.setattr(sync.role, "_CZLONKOSTWA_POTWIERDZONE", set())
+    polkniete = []
+    monkeypatch.setattr(sync.role.log, "polkniety", lambda opis: polkniete.append(opis))
+    zepsuty = _KlientChmury(blad=ConnectionError("brak sieci"))
+    assert sync.odnow_czlonkostwo(zepsuty, "uid-1", "P-1", "ABC123") is False
+    assert polkniete, "błąd sieci trafia do logu, nie wywraca synchronizacji"
+    assert sync.odnow_czlonkostwo(_KlientChmury(), "uid-1", "P-1", "ABC123") is True
+    zly_kod = _KlientChmury(dane=())
+    assert sync.odnow_czlonkostwo(zly_kod, "uid-9", "P-9", "ZLYKOD") is False
+    assert sync.odnow_czlonkostwo(zly_kod, "uid-9", "P-9", "ZLYKOD") is False
+    assert len(zly_kod.wywolania) == 1, "zły kod nie nabija prób przy każdej synchronizacji"
+
+
+def test_synchronizacja_najpierw_odnawia_czlonkostwo(baza, monkeypatch):
+    class Stop(Exception):
+        pass
+
+    def zatrzymaj(*args, **kwargs):
+        raise Stop
+
+    with db.polacz_baze() as conn:
+        auto_id = conn.execute(
+            "INSERT INTO samochody (nazwa, wspolny_pojazd_id, kod_zaproszenia, rola_wspoldzielenia) "
+            "VALUES ('Wspólna Astra', 'P-1', 'A1B2C3D4E5', ?)", (db.ROLA_WLASCICIEL,)).lastrowid
+    klient = _KlientChmury()
+    monkeypatch.setattr(sync.role, "_CZLONKOSTWA_POTWIERDZONE", set())
+    monkeypatch.setattr(sync.przebieg, "_upewnij_sesje", lambda: (klient, "uid-nowy"))
+    monkeypatch.setattr(sync.przebieg, "_wypchnij_nagrobki", zatrzymaj)
+    monkeypatch.setattr(sync.przebieg, "_synchronizuj_info_pojazdu", zatrzymaj)
+    with pytest.raises(Stop):
+        sync.synchronizuj_wszystko(auto_id)
+    assert klient.wywolania == [("dolacz_do_pojazdu", {"p_kod": "A1B2C3D4E5"})], \
+        "przed wysyłką i pobraniem telefon potwierdza, że jest uczestnikiem"
