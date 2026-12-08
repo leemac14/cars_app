@@ -390,7 +390,8 @@ class WspoldzielenieView(ft.View):
             self._page,
             "Zakończyć współdzielenie?" if gospodarz else "Przestać obserwować pojazd?",
             "Twój pojazd zostanie odłączony od chmury. Zapisane dane pozostaną na telefonie, ale przestaną "
-            "się aktualizować u innych." if gospodarz else
+            "się aktualizować u innych. Kopia wysłana do chmury zostaje na serwerze — jak ją usunąć, mówi "
+            "polityka prywatności (Ustawienia › O aplikacji)." if gospodarz else
             "Pojazd zostanie u Ciebie jako zwykłe, offline'owe auto z tym, co zdążyłeś pobrać. "
             "Żeby wrócić, będziesz potrzebował kodu od właściciela.",
             wykonaj,

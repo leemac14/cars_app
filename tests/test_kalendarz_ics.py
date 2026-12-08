@@ -271,7 +271,9 @@ def test_uid_stale_a_seria_jednym_wpisem(baza):
     assert set(drugi) == set(pierwszy), "zapłacone przesuwa serię, nie dokłada wpisów"
     (myjnia,) = [u for u in drugi if "-cykliczny-" in u]
     assert pierwszy[myjnia] == (date.today(), (30, 13))
-    assert drugi[myjnia] == (date.today() + timedelta(days=30), (30, 12))
+    # Okres 30 dni to miesiąc kalendarzowy (db.termin_po_okresach) — w miesiącu z 31 dniami
+    # „+30 dni” wypada dzień wcześniej i test zależał od daty uruchomienia.
+    assert drugi[myjnia] == (db.termin_po_okresach(date.today(), 30), (30, 12))
 
     assert db.numer_wysylki_kalendarza() == 1
     wyslij([a])

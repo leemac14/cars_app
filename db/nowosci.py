@@ -28,6 +28,11 @@ from .ustawienia import (
 # `schemat` tylko przy wydaniach sprzed tego ekranu: NAJNIŻSZY schemat bazy, przy którym
 # telefon ma CAŁE wydanie. Nowym niepotrzebny.
 NOWOSCI = [
+    {"wersja": "2026.12.8", "pozycje": [
+        {"tytul": "Polityka prywatności", "ikona": "PRIVACY_TIP", "ekran": "polityka",
+         "opis": "W Ustawieniach › O aplikacji jest polityka prywatności: co zostaje w telefonie, co trafia "
+                 "do chmury przy współdzieleniu i jak poprosić o usunięcie danych."},
+    ]},
     {"wersja": "2026.11.16", "pozycje": [
         {"tytul": "Przypomnienia prowadzą tam, gdzie da się coś zrobić", "ikona": "NEAR_ME", "ekran": "ile-zostalo",
          "opis": "Przypomnienie o podzespole z dzwonka, „Ile zostało do…” i „Co przede mną” otwiera historię jego "

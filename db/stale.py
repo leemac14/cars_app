@@ -7,6 +7,12 @@ import os
 # Podpis pod ikoną telefonu bierze się z pyproject.toml — zgodność: test_nazwa_aplikacji.py.
 NAZWA_APLIKACJI = "LEEMAC APP"
 
+# Polityka prywatności: jeden tekst w docs/ — ekran /polityka czyta go z paczki aplikacji,
+# a GitHub Pages robi z niego stronę pod tym adresem (wpisanym w Konsoli Play).
+PLIK_POLITYKI_PRYWATNOSCI = "docs/polityka-prywatnosci.md"
+ADRES_POLITYKI_PRYWATNOSCI = "https://leemac14.github.io/cars_app/polityka-prywatnosci.html"
+EMAIL_KONTAKTOWY = "kamilwroczynski@gmail.com"
+
 STORAGE_PATH = os.environ.get("FLET_APP_STORAGE_DATA", "")
 
 BAZA_DANYCH = os.path.join(STORAGE_PATH, 'flota_zadania.db')
@@ -460,6 +466,9 @@ __all__ = [
     "TRYBY_EWIDENCJI",
     "TRYB_EWIDENCJI_DOMYSLNY",
     "NAZWA_APLIKACJI",
+    "PLIK_POLITYKI_PRYWATNOSCI",
+    "ADRES_POLITYKI_PRYWATNOSCI",
+    "EMAIL_KONTAKTOWY",
     "BAZA_DANYCH",
     "CHECKLISTA_PRZEDWYJAZDOWA",
     "DNI_KOSZA_DOMYSLNIE",

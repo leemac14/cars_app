@@ -46,6 +46,7 @@ from views.migawka_view import MigawkaView
 from views.rok_view import RokWPigulceView
 from views.miesiac_view import MiesiacWPigulceView
 from views.co_nowego_view import CoNowegoView
+from views.polityka_view import PolitykaView
 from views.raty_view import RatyView
 from views.ewidencja_view import EwidencjaPrzebieguView
 from views.dokumenty_view import DokumentyView
@@ -922,6 +923,8 @@ def main(page: ft.Page):
                 page, app_state,
                 wolno_wejsc=lambda trasa: _wolno_wejsc(app_state.auto_id, [s for s in trasa.split("/") if s])[0],
             ))
+        elif segmenty[0] == "polityka":
+            page.views.append(PolitykaView(page, app_state))
         elif segmenty[0] == "timeline":
             page.views.append(TimelineView(page, app_state))
         elif segmenty[0] == "szukaj":

@@ -562,6 +562,15 @@ class UstawieniaView(ft.View):
                     ft.FilledTonalButton("Co nowego", icon=ft.Icons.ARROW_FORWARD,
                                          on_click=lambda e: utils.przejdz(self._page, "/co-nowego")),
                 ], spacing=utils.SPACING["sm"], vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                ft.Row([
+                    ft.Icon(ft.Icons.PRIVACY_TIP, size=20, color=ft.Colors.PRIMARY),
+                    ft.Column([
+                        utils.wartosc("Polityka prywatności"),
+                        utils.podpis("Co zostaje w telefonie, a co trafia do chmury"),
+                    ], spacing=0, tight=True, expand=True),
+                    ft.FilledTonalButton("Otwórz", icon=ft.Icons.ARROW_FORWARD,
+                                         on_click=lambda e: utils.przejdz(self._page, "/polityka")),
+                ], spacing=utils.SPACING["sm"], vertical_alignment=ft.CrossAxisAlignment.CENTER),
                 ft.Column([
                     self.e_nowosci,
                     ft.Text(

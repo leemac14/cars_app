@@ -5,7 +5,7 @@
 # a `name` nic by nie dał — nazwę pod ikoną ustawia `product`, a identyfikator pakietu
 # jest przypięty w [tool.flet.android].
 [project]
-version = "2026.11.16"
+version = "2026.12.8"
 
 [tool.flet]
 # Nazwa pod ikoną na telefonie (bez niej Flet brał nazwę folderu, „cars_app”). Ta sama
@@ -13,13 +13,19 @@ version = "2026.11.16"
 product = "LEEMAC APP"
 # Nazwa pliku z `flet build apk`: build/apk/LEEMAC_APP.apk (bez spacji — do wysyłki).
 artifact = "LEEMAC_APP"
+# Numer kompilacji (versionCode): Android i Sklep Play przyjmują aktualizację tylko z WYŻSZYM
+# numerem. Liczony z wersji: RRRRMMDD i dwie cyfry na kolejne wydanie dnia (2026.12.8 →
+# 2026120800, 2026.12.8.2 → 2026120802). Każde wydanie zmienia go razem z `version` —
+# pilnuje tests/test_sklep_play.py.
+build_number = 2026120800
 # Logo: assets/icon.png (ikona i ekran powitalny w jasnym motywie), assets/splash_dark.png
 # (białe koło z autem w ciemnym — czarny dach na ciemnym tle by zniknął).
 
 # Aparat w aplikacji (flet-camera, kolejka paragonów „do wpisania”). Gotowy
 # zestaw Fleta: uprawnienie CAMERA na Androidzie, opis dla iOS i aparat jako
-# sprzęt NIEWYMAGANY — telefon bez aparatu nadal zainstaluje aplikację
-# (paragon doda wtedy z galerii).
+# sprzęt niewymagany. Wtyczka aparatu i tak dokłada w manifeście „camera.any”
+# jako wymagany, więc Sklep Play pokaże aplikację tylko urządzeniom z aparatem
+# (stąd tego nie zdejmiesz; dla telefonów bez znaczenia).
 permissions = ["camera"]
 
 [tool.flet.app]
@@ -36,12 +42,16 @@ exclude = [
     # Log rotuje się na trzy pliki, a maski tu nie działają — stąd wypisane co do jednego.
     "flota.log", "flota.log.1", "flota.log.2",
     "supabase",
+    # Skrypt wydania do Sklepu Play — narzędzie z komputera, nie część aplikacji.
+    # `docs/` jedzie: ekran polityki prywatności czyta stamtąd ten sam tekst co strona.
+    "zbuduj_do_sklepu.py",
 ]
 
 [tool.flet.android]
 # Identyfikator pakietu przypięty: dotąd brał się z nazwy folderu (cars_app). Inny
 # identyfikator to dla Androida INNA aplikacja — stanęłaby obok starej z pustą bazą.
-# Nie zmieniać, także przy zmianie nazwy aplikacji czy folderu.
+# Nie zmieniać, także przy zmianie nazwy aplikacji czy folderu. Dotyczy APK z
+# `flet build apk` (WhatsApp); wersja ze Sklepu Play ma własny — [tool.sklep_play].
 bundle_id = "com.flet.cars_app"
 
 # Bez tego Flet buduje jeden „gruby" APK z TRZEMA architekturami naraz — czyli
@@ -61,9 +71,15 @@ target_arch = ["arm64-v8a"]
 # Przy APK-u wysyłanym drugiej osobie na WhatsAppie liczy się rozmiar pliku,
 # więc wracamy do kompresji.
 #
-# Gdybyś kiedyś wystawiał aplikację w Google Play: zbuduj `flet build aab`
-# i USUŃ tę linijkę — tam nowoczesne pakowanie daje mniejsze pobranie.
+# Wersja do Sklepu Play (zbuduj_do_sklepu.py) wyłącza to flagą
+# --no-android-legacy-packaging — ta linijka zostaje dla APK na WhatsAppa.
 legacy_packaging = true
+
+[tool.flet.android.permission]
+# Mikrofon dokłada wtyczka aparatu (filmy z dźwiękiem), a aplikacja robi tylko
+# zdjęcia (`enable_audio=False`). `false` wycina go z manifestu — inaczej Sklep Play
+# pokazuje „Mikrofon” wśród uprawnień. Pilnuje tests/test_sklep_play.py.
+"android.permission.RECORD_AUDIO" = false
 
 [tool.flet.android.deep_linking]
 # Link zaproszenia carsapp://app/dolacz/<KOD> — kod QR na ekranie
@@ -75,3 +91,11 @@ legacy_packaging = true
 # Działa od pierwszego APK zbudowanego z tą sekcją.
 scheme = "carsapp"
 host = "app"
+
+[tool.sklep_play]
+# Wersja do Sklepu Play: `python zbuduj_do_sklepu.py` buduje pakiet AAB podpisany
+# kluczem przesyłania. Flet tej sekcji nie czyta — skrypt podaje identyfikator przez
+# --bundle-id. Osobny od APK z WhatsAppa (inny podpis), więc obie wersje stoją na
+# telefonie obok siebie, a dane przenosi kopia. Po pierwszym wysłaniu do Konsoli Play
+# identyfikatora NIE WOLNO zmienić — sklep uznałby to za inną aplikację.
+bundle_id = "pl.leemac.app"
