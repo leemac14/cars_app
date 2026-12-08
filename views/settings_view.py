@@ -480,6 +480,7 @@ class UstawieniaView(ft.View):
             size=11, italic=True, color=utils.KOLOR_STATUS["warning"], visible=False
         )
         dane_logu = self._odswiez_stan_logu(aktualizuj=False)
+        awaria = log.awaria_do_zgloszenia()
 
         k_log = utils.karta_formularza(
             [
@@ -509,7 +510,7 @@ class UstawieniaView(ft.View):
                 ),
             ],
             "Dziennik błędów", ft.Icons.BUG_REPORT,
-            domyslnie_otwarte=bool(dane_logu["bledy"]), page=page
+            domyslnie_otwarte=bool(dane_logu["bledy"] or awaria), page=page
         )
 
         k_kopia, kopia_wymaga_uwagi = self._karta_kopii()
@@ -520,6 +521,10 @@ class UstawieniaView(ft.View):
             # staje na górze, zamiast czekać pod czterema rozwiniętymi kartami.
             karty.remove(k_kopia)
             karty.insert(0, k_kopia)
+        if awaria:
+            # Tak samo baner po awarii — Dziennik błędów nad wszystkim.
+            karty.remove(k_log)
+            karty.insert(0, k_log)
 
         elementy = karty + [info, utils.przyciski_akcji(page, "Zapisz ustawienia", self.zapisz, "/")]
 
@@ -808,22 +813,6 @@ class UstawieniaView(ft.View):
 
     # ================= DZIENNIK BŁĘDÓW =================
 
-    def _naglowek_logu(self):
-        """Kontekst dokładany do wysyłanego pliku. Wersja Fleta i wersja schematu
-        to pierwsze dwa pytania przy każdym zgłoszeniu — niech przyjadą razem
-        z logiem, zamiast być przedmiotem osobnej wymiany wiadomości."""
-        dane = {
-            "Wersja aplikacji": db.WERSJA_APLIKACJI,
-            "Flet": utils.wersja_fleta(),
-            "Platforma": str(getattr(self._page, "platform", "?")),
-        }
-        try:
-            dane["Wersja schematu"] = str(db.pobierz_ustawienie("schema_version", "?"))
-            dane["Pojazdy"] = str(len(db.pobierz_pojazdy(tylko_aktywne=False) or []))
-        except Exception:
-            log.polkniety("odczyt danych do nagłówka logu")
-        return dane
-
     def _odswiez_stan_logu(self, aktualizuj=True):
         """Jedno miejsce, w którym karta bierze swój stan — wołane przy budowie
         widoku i po wyczyszczeniu logu."""
@@ -889,24 +878,8 @@ class UstawieniaView(ft.View):
         utils.otworz_dno(self._page, bs)
 
     async def _wyslij_log(self, e=None):
-        """Nagłówek diagnostyczny plus cała treść logu, wysłane tą samą drogą co
-        eksport danych: na telefonie systemowe „Udostępnij”, na komputerze okno
-        zapisu pliku. Mechanizm siedzi w main.py i jest już przetestowany na
-        CSV, PDF-ie i grafice „Rok w pigułce”."""
-        zapisywacz = getattr(self._page, "zapisz_bajty_pliku", None)
-        if zapisywacz is None:
-            utils.pokaz_komunikat(self._page, "Zapis pliku jest niedostępny w tej wersji aplikacji.",
-                                  utils.KOLOR_STATUS["error"])
-            return
-
-        try:
-            raport = log.zbierz_raport(self._naglowek_logu())
-        except Exception as ex:
-            log.blad("nie udało się zebrać raportu z logu")
-            utils.pokaz_komunikat(self._page, f"Nie udało się przygotować logu: {ex}", utils.KOLOR_STATUS["error"])
-            return
-
-        await zapisywacz(log.nazwa_pliku_raportu(), raport.encode("utf-8"))
+        """Ta sama wysyłka co z banera po awarii na kokpicie (utils/dziennik_bledow.py)."""
+        await utils.wyslij_log(self._page)
 
     def _wyczysc_log(self, e=None):
         def wykonaj():

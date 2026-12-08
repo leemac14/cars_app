@@ -13,11 +13,14 @@ tym samym razem, kiedy nie ma już czasu sprawdzać, czy działa.
 """
 
 import asyncio
+import concurrent.futures
 import gc
 import logging
+import os
 import sys
 import threading
 import time
+from datetime import datetime, timedelta
 
 import pytest
 
@@ -34,6 +37,8 @@ def czysty_log(tmp_path, monkeypatch):
     monkeypatch.setattr(log, "PLIK_LOGU", str(tmp_path / "flota.log"))
     monkeypatch.setattr(log, "_uchwyt", None)
     monkeypatch.setattr(log, "_haki_zalozone", False)
+    monkeypatch.setattr(log, "_awaria_przy_starcie", None)
+    monkeypatch.setattr(log, "_ostatni_ekran", {"trasa": None, "zakladka": None})
 
     # Kopie list uchwytów: `wlacz()` dopisuje do kopii, oryginały zostają czyste.
     korzen = logging.getLogger()
@@ -362,3 +367,170 @@ def test_brak_miejsca_na_log_nie_wywala_aplikacji(czysty_log, monkeypatch):
     assert log.tresc() == ""
     assert log.podsumowanie()["wpisy"] == 0
     assert log.wyczysc() == 0
+
+
+# ============================================================ AWARIA DO ZGŁOSZENIA (T-14)
+
+
+def _awaria_flet(komunikat="klucz"):
+    """Tak Flet 1.0 zgłasza wyjątek z obsługi zdarzenia (flet/messaging/session.py)."""
+    try:
+        raise KeyError(komunikat)
+    except KeyError:
+        logging.getLogger("flet").error("Unhandled error in 'on_click' handler", exc_info=True)
+
+
+def _liczba_awarii():
+    return (log._wczytaj_awarie() or {}).get("liczba")
+
+
+def test_awaria_z_przycisku_czeka_na_nastepny_start(dziennik):
+    """Znacznik niesie czas, ekran i wyjątek; prośba o log wychodzi dopiero po starcie."""
+    log.ekran(zakladka=(2, 0))
+    log.ekran("/tankowanie/nowe")
+    _awaria_flet()
+
+    assert log.awaria_do_zgloszenia() is None, "awaria z tej sesji czeka na następny start"
+    assert log.wlacz()
+    awaria = log.awaria_do_zgloszenia()
+    assert (awaria["trasa"], awaria["zakladka"], awaria["liczba"]) == ("/tankowanie/nowe", "2/0", 1)
+    assert awaria["wyjatek"] == "KeyError: 'klucz'"
+    assert awaria["wpis"] == "Unhandled error in 'on_click' handler"
+    assert datetime.now() - datetime.strptime(awaria["czas"], log.FORMAT_CZASU) < timedelta(minutes=1)
+    assert "zakładka: 2/0" in log.tresc() and "ekran: /tankowanie/nowe" in log.tresc()
+
+
+@pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning")
+def test_kazda_droga_nieobsluzonego_wyjatku_zostawia_znacznik(czysty_log):
+    """Przycisk (Flet), wątek, zadanie asyncio bez odbiorcy, `page.run_task` (wyjątek
+    w wywołaniu zwrotnym przyszłości) i hak główny — każda dokłada jeden do licznika."""
+    sys.excepthook = lambda *args: None
+    assert log.wlacz()
+
+    _awaria_flet()
+    assert _liczba_awarii() == 1
+
+    watek = threading.Thread(target=lambda: 1 / 0, name="test-awarii")
+    watek.start()
+    watek.join()
+    assert _liczba_awarii() == 2
+
+    async def bum():
+        raise ValueError("zadanie bez odbiorcy")
+
+    async def scenariusz():
+        asyncio.ensure_future(bum())
+        await asyncio.sleep(0.05)
+
+    asyncio.run(scenariusz())
+    gc.collect()
+    assert _liczba_awarii() == 3
+
+    def po_zakonczeniu(przyszlosc):
+        raise RuntimeError("korutyna z run_task")
+
+    przyszlosc = concurrent.futures.Future()
+    przyszlosc.add_done_callback(po_zakonczeniu)
+    przyszlosc.set_result(None)
+    assert _liczba_awarii() == 4
+
+    try:
+        raise LookupError("nikt nie złapał")
+    except LookupError:
+        sys.excepthook(*sys.exc_info())
+    assert _liczba_awarii() == 5
+    assert log._wczytaj_awarie()["wyjatek"] == "LookupError: nikt nie złapał"
+
+
+@pytest.mark.filterwarnings("ignore::pytest.PytestUnraisableExceptionWarning")
+def test_bledy_obsluzone_i_cudze_bez_wyjatku_to_nie_awaria(czysty_log):
+    """`blad()`, `polkniety()`, cudze ostrzeżenie ze śladem, cudzy ERROR bez śladu (zerwane
+    połączenie, asyncio przy zamykaniu), `__del__` i Ctrl+C — do logu tak, do znacznika nie."""
+    sys.excepthook = lambda *args: None
+    assert log.wlacz()
+
+    try:
+        raise ValueError("obsłużony")
+    except ValueError:
+        log.blad("aparat się nie uruchomił")
+        log.polkniety("odświeżenie kontrolki")
+        logging.getLogger("flet").warning("ostrzeżenie ze śladem", exc_info=True)
+    logging.getLogger("realtime").error("Connection attempt failed: brak sieci")
+    logging.getLogger("asyncio").error("Task was destroyed but it is pending!")
+
+    class Finalizator:
+        def __del__(self):
+            raise RuntimeError("finalizator")
+
+    Finalizator()
+    gc.collect()
+
+    try:
+        raise KeyboardInterrupt
+    except KeyboardInterrupt:
+        sys.excepthook(*sys.exc_info())
+
+    assert not os.path.exists(log._plik_awarii())
+    tresc = log.tresc()
+    assert "aparat się nie uruchomił" in tresc and "Connection attempt failed" in tresc
+    assert "Błąd nie do zgłoszenia" in tresc and "KeyboardInterrupt" in tresc
+
+
+def test_wyslanie_zamyka_wszystko_a_krzyzyk_tylko_pokazana_awarie(dziennik):
+    _awaria_flet("pierwsza")
+    assert log.wlacz()
+    assert log.awaria_do_zgloszenia()["wyjatek"] == "KeyError: 'pierwsza'"
+    _awaria_flet("druga")
+
+    log.potwierdz_awarie()
+    assert log.awaria_do_zgloszenia() is None
+    zostala = log._wczytaj_awarie()
+    assert zostala["wyjatek"] == "KeyError: 'druga'" and zostala["liczba"] == 1, \
+        "nowsza awaria czeka na następny start, bez zamkniętej już pierwszej w liczniku"
+
+    assert log.wlacz()
+    assert log.awaria_do_zgloszenia()["wyjatek"] == "KeyError: 'druga'"
+    log.potwierdz_awarie(wyslano=True)
+    assert log._wczytaj_awarie() is None and log.awaria_do_zgloszenia() is None
+    assert log.wlacz() and log.awaria_do_zgloszenia() is None
+
+
+def test_krzyzyk_bez_nowej_awarii_kasuje_znacznik(dziennik):
+    _awaria_flet()
+    assert log.wlacz() and log.awaria_do_zgloszenia()
+    log.potwierdz_awarie()
+    assert log._wczytaj_awarie() is None
+    assert log.wlacz() and log.awaria_do_zgloszenia() is None
+
+
+def test_wyczyszczony_log_nie_prosi_o_wyslanie(dziennik):
+    _awaria_flet()
+    assert log.wlacz() and log.awaria_do_zgloszenia()
+    log.wyczysc()
+    assert log.awaria_do_zgloszenia() is None and log._wczytaj_awarie() is None
+
+
+def test_zepsuty_znacznik_nie_psuje_startu(dziennik):
+    with open(log._plik_awarii(), "w", encoding="utf-8") as f:
+        f.write("{nie json")
+    assert log.wlacz() and log.awaria_do_zgloszenia() is None
+    _awaria_flet()
+    assert _liczba_awarii() == 1
+
+
+def test_brak_miejsca_na_znacznik_nie_psuje_haka(czysty_log, monkeypatch):
+    wywolania = []
+    sys.excepthook = lambda *args: wywolania.append(args)
+    assert log.wlacz()
+
+    def brak_miejsca(dane):
+        raise OSError("brak miejsca")
+
+    monkeypatch.setattr(log, "_zapisz_znacznik", brak_miejsca)
+    try:
+        raise KeyError("x")
+    except KeyError:
+        sys.excepthook(*sys.exc_info())
+
+    assert len(wywolania) == 1, "hak oddaje sterowanie poprzednikowi także bez znacznika"
+    assert "znacznik awarii: OSError: brak miejsca" in log.tresc()

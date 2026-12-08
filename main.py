@@ -262,6 +262,8 @@ def main(page: ft.Page):
     # które i tak biegnie przy każdej nawigacji i samo sięga po zapamiętane auto.
     app_state.zakladka = db.pobierz_ostatnia_zakladke()
     app_state.koszty_podzakladka = db.pobierz_podzakladke_kosztow()
+    # Zakładka startowa w okruszkach — awaria tuż po starcie też wie, na którym jest ekranie.
+    log.ekran(zakladka=(app_state.zakladka, app_state.koszty_podzakladka))
 
     # Ostatnio zapisana pozycja startowa — trzymana w pamięci, żeby nawigacja
     # nie waliła w bazę UPDATE-em przy każdym przejściu między ekranami.
@@ -646,8 +648,8 @@ def main(page: ft.Page):
         trasa = page.route
         # Okruszek do logu. Sam błąd mówi CO padło; dopiero ostatnie kilka
         # ekranów mówi, co użytkownik przy tym robił — a to jest ta połowa
-        # zgłoszenia, której nikt nigdy nie pamięta.
-        log.zapisz(f"ekran: {trasa}")
+        # zgłoszenia, której nikt nigdy nie pamięta. Ostatni idzie też do znacznika awarii.
+        log.ekran(trasa)
         segmenty = [s for s in trasa.split("/") if s != ""]
 
         # Adres z wybraną podzakładką (dzwonek, wyszukiwarka, obserwacje, kondycja): stan idzie

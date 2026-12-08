@@ -6,8 +6,12 @@ Do pliku trafiają: wyjątki nieobsłużone (`sys.excepthook`, także wątki i `
 `logging` od WARNING (m.in. „Task exception was never retrieved” z asyncio), wyjątki
 połknięte świadomie (`log.polkniety("opis")`) i okruszki (start, zmiana ekranu). NIE
 trafiają VIN-y, polisy, telefony ani kwoty. Diagnostyka nie ma prawa wywalić aplikacji:
-brak zapisu = działanie bez logu."""
+brak zapisu = działanie bez logu.
 
+Awaria (wyjątek, którego nikt nie złapał) zostawia obok logu znacznik; przy następnym
+starcie kokpit prosi o „Wyślij log”, dopóki plik nie pójdzie albo baner nie dostanie ×."""
+
+import json
 import logging
 import logging.handlers
 import os
@@ -50,6 +54,12 @@ _uchwyt = None
 
 _haki_zalozone = False
 
+# Znacznik awarii odczytany przy `wlacz()` — awaria z tej sesji czeka na następny start.
+_awaria_przy_starcie = None
+
+# Ostatni okruszek nawigacji; zakładka osobno, bo na „/” o ekranie mówi dopiero ona.
+_ostatni_ekran = {"trasa": None, "zakladka": None}
+
 
 class _FiltrPoziomow(logging.Filter):
     """Nasze wpisy od INFO w górę, cudze dopiero od WARNING.
@@ -63,6 +73,19 @@ class _FiltrPoziomow(logging.Filter):
         return record.levelno >= (logging.INFO if nasz else logging.WARNING)
 
 
+class _UchwytAwarii(logging.Handler):
+    """Cudza awaria: wpis od ERROR ze śladem wyjątku — Flet (zdarzenie, `main()`), asyncio
+    (zadanie), concurrent.futures (`page.run_task`). Wisi tylko na loggerze głównym, więc
+    nasze `blad()` go nie mijają; cudzy ERROR bez wyjątku (zerwane połączenie) też nie."""
+
+    def __init__(self):
+        super().__init__(logging.ERROR)
+
+    def emit(self, record):
+        if record.exc_info and record.exc_info[0] is not None:
+            _zanotuj_awarie(record.getMessage(), record.exc_info)
+
+
 # ============================================================================
 #  WŁĄCZENIE
 # ============================================================================
@@ -71,8 +94,9 @@ def wlacz():
     """Zakłada plik logu i podpina haki wyjątków. Wołane raz, na starcie `main()`.
 
     Zwraca True, jeśli log faktycznie pisze. Powtórne wywołanie nic nie psuje —
-    uchwyt i haki zakładają się tylko za pierwszym razem."""
-    global _uchwyt
+    uchwyt i haki zakładają się tylko za pierwszym razem; znacznik awarii czyta się
+    przy każdym (nowa sesja Fleta w tym samym procesie to też start)."""
+    global _uchwyt, _awaria_przy_starcie
 
     if _uchwyt is None:
         try:
@@ -101,12 +125,14 @@ def wlacz():
             # retrieved"), Fleta, httpx. Poziomu głównego NIE ruszamy — domyślne
             # WARNING jest dokładnie tym, czego chcemy.
             logging.getLogger().addHandler(uchwyt)
+            logging.getLogger().addHandler(_UchwytAwarii())
 
             _uchwyt = uchwyt
         except Exception:
             return False
 
     _zaloz_haki()
+    _awaria_przy_starcie = _wczytaj_awarie()
     return True
 
 
@@ -125,6 +151,7 @@ def _zaloz_haki():
 
     def _hak_glowny(typ, wartosc, slad):
         _zapisz("Nieobsłużony wyjątek", logging.ERROR, (typ, wartosc, slad))
+        _zanotuj_awarie("Nieobsłużony wyjątek", (typ, wartosc, slad))
         poprzedni_glowny(typ, wartosc, slad)
 
     sys.excepthook = _hak_glowny
@@ -133,8 +160,9 @@ def _zaloz_haki():
     if poprzedni_watku is not None:
         def _hak_watku(args):
             nazwa = getattr(getattr(args, "thread", None), "name", "?")
-            _zapisz(f"Nieobsłużony wyjątek w wątku {nazwa}", logging.ERROR,
-                    (args.exc_type, args.exc_value, args.exc_traceback))
+            wyjatek = (args.exc_type, args.exc_value, args.exc_traceback)
+            _zapisz(f"Nieobsłużony wyjątek w wątku {nazwa}", logging.ERROR, wyjatek)
+            _zanotuj_awarie(f"Nieobsłużony wyjątek w wątku {nazwa}", wyjatek)
             poprzedni_watku(args)
 
         threading.excepthook = _hak_watku
@@ -171,6 +199,17 @@ def zapisz(wiadomosc):
     _zapisz(wiadomosc, logging.INFO)
 
 
+def ekran(trasa=None, zakladka=None):
+    """Okruszek nawigacji: trasa routera albo zakładka ekranu głównego `(numer, podzakładka)`.
+    Ostatni zostaje w pamięci — awaria zapisuje go w znaczniku („na którym ekranie”)."""
+    if zakladka is not None:
+        _ostatni_ekran["zakladka"] = "/".join(str(x) for x in zakladka)
+        _zapisz(f"zakładka: {_ostatni_ekran['zakladka']}", logging.INFO)
+    else:
+        _ostatni_ekran["trasa"] = trasa
+        _zapisz(f"ekran: {trasa}", logging.INFO)
+
+
 def ostrzezenie(wiadomosc):
     _zapisz(wiadomosc, logging.WARNING)
 
@@ -196,6 +235,76 @@ def polkniety(kontekst):
     _zapisz(f"{kontekst}: {typ.__name__}: {wartosc}", logging.WARNING, True)
 
 
+# ============================================================================
+#  AWARIA DO ZGŁOSZENIA (T-14)
+# ============================================================================
+# Awaria = wyjątek, którego nikt nie złapał: haki (główny, wątki) i `_UchwytAwarii`. Znacznik
+# (JSON obok logu): ostatnia awaria, jej ekran i ile ich było od ostatniego zgłoszenia.
+
+def _plik_awarii():
+    """Obok logu; liczony przy użyciu, bo testy podmieniają `PLIK_LOGU`."""
+    return os.path.splitext(PLIK_LOGU)[0] + ".awaria"
+
+
+def _wczytaj_awarie():
+    try:
+        with open(_plik_awarii(), "r", encoding="utf-8") as f:
+            dane = json.load(f)
+    except (OSError, ValueError):
+        return None
+    return dane if isinstance(dane, dict) and dane.get("czas") else None
+
+
+def _zapisz_znacznik(dane):
+    """Przez plik tymczasowy — proces potrafi zginąć zaraz po wyjątku."""
+    sciezka = _plik_awarii()
+    with open(sciezka + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(dane, f, ensure_ascii=False)
+    os.replace(sciezka + ".tmp", sciezka)
+
+
+def _zanotuj_awarie(wpis, wyjatek):
+    """Ctrl+C i wyjście z programu (spoza `Exception`) awarią nie są."""
+    typ, wartosc = wyjatek[0], wyjatek[1]
+    if not (isinstance(typ, type) and issubclass(typ, Exception)):
+        return
+    try:
+        liczba = (_wczytaj_awarie() or {}).get("liczba")
+        _zapisz_znacznik({
+            "czas": datetime.now().strftime(FORMAT_CZASU),
+            "wpis": str(wpis)[:200],
+            "wyjatek": f"{typ.__name__}: {wartosc}"[:200],
+            "trasa": _ostatni_ekran["trasa"],
+            "zakladka": _ostatni_ekran["zakladka"],
+            "liczba": (liczba if isinstance(liczba, int) else 0) + 1,
+        })
+    except Exception:
+        polkniety("znacznik awarii")
+
+
+def awaria_do_zgloszenia():
+    """Awaria sprzed tego startu, której nikt nie zgłosił: {czas, wpis, wyjatek, trasa,
+    zakladka, liczba} albo None."""
+    return dict(_awaria_przy_starcie) if _awaria_przy_starcie else None
+
+
+def potwierdz_awarie(wyslano=False):
+    """Koniec prośby o log. Wysłany plik niesie wszystko do tej chwili — znacznik znika;
+    × zamyka pokazaną awarię, nowsza z tej sesji czeka na następny start."""
+    global _awaria_przy_starcie
+    pokazana, _awaria_przy_starcie = _awaria_przy_starcie, None
+    if not (wyslano or pokazana) or not os.path.exists(_plik_awarii()):
+        return
+    obecna = _wczytaj_awarie()
+    try:
+        if wyslano or obecna is None or obecna == pokazana:
+            os.remove(_plik_awarii())
+        else:
+            # Po pokazanej przyszła nowa: zostaje, a w liczniku bez tych, które × zamknął.
+            obecna["liczba"] = max(1, int(obecna.get("liczba") or 1) - int(pokazana.get("liczba") or 0))
+            _zapisz_znacznik(obecna)
+    except (OSError, TypeError, ValueError):
+        polkniety("zamknięcie znacznika awarii")
 
 
 # ============================================================================
@@ -332,6 +441,15 @@ def wyczysc():
             usuniete += 1
         except OSError:
             pass
+
+    # Pusty log nie powie, co się stało — prośba o niego znika razem z nim.
+    global _awaria_przy_starcie
+    _awaria_przy_starcie = None
+    try:
+        if os.path.exists(_plik_awarii()):
+            os.remove(_plik_awarii())
+    except OSError:
+        polkniety("usunięcie znacznika awarii")
     return usuniete
 
 
@@ -413,8 +531,10 @@ __all__ = [
     "ROZMIAR_PLIKU",
     "STORAGE_PATH",
     "WZORZEC_WPISU",
+    "awaria_do_zgloszenia",
     "blad",
     "czy_wlaczony",
+    "ekran",
     "formatuj_rozmiar",
     "odmien",
     "nazwa_pliku_raportu",
@@ -424,6 +544,7 @@ __all__ = [
     "podsumowanie_pomiarow",
     "polkniety",
     "pomiary",
+    "potwierdz_awarie",
     "rozmiar",
     "sciezki_logu",
     "tresc",

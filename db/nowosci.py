@@ -28,6 +28,11 @@ from .ustawienia import (
 # `schemat` tylko przy wydaniach sprzed tego ekranu: NAJNIŻSZY schemat bazy, przy którym
 # telefon ma CAŁE wydanie. Nowym niepotrzebny.
 NOWOSCI = [
+    {"wersja": "2026.12.9", "pozycje": [
+        {"tytul": "Prośba o log po błędzie aplikacji", "ikona": "BUG_REPORT", "ekran": "ustawienia",
+         "opis": "Gdy aplikacja trafi na błąd, przy następnym starcie Kokpit powie, kiedy i na którym ekranie to "
+                 "było — „Wyślij log” od razu otwiera „Udostępnij”, a krzyżyk chowa prośbę bez wysyłania."},
+    ]},
     {"wersja": "2026.12.8.3", "pozycje": [
         {"tytul": "Premium w wersji ze Sklepu Play", "ikona": "WORKSPACE_PREMIUM", "ekran": "premium",
          "opis": "Jednorazowy zakup wyłącza reklamy, odblokowuje drugie i kolejne własne auto oraz udostępnianie "

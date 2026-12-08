@@ -322,7 +322,7 @@ class MainView(
         # main.trasa_zmieniona): pamięć startu i historia „ostatnio używanych”.
         db.zapamietaj_ostatnia_pozycje(self.state.auto_id, zakladka)
         utils.zanotuj_ekran_dla_trasy(self.state, [])
-        log.zapisz(f"zakładka: {nowa[0]}/{nowa[1]}")
+        log.ekran(zakladka=nowa)
 
     def odswiez_w_miejscu(self):
         """Przelicza ZAWARTOŚĆ bieżącej zakładki bez ruszania reszty — pozycja

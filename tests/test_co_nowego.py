@@ -401,7 +401,7 @@ def test_karta_o_aplikacji_i_naglowek_logu(baza):
     widok.e_nowosci.on_change(None)
     assert not db.czy_pokazywac_nowosci_po_aktualizacji()
 
-    assert widok._naglowek_logu()["Wersja aplikacji"] == WERSJA
+    assert utils.naglowek_logu(widok._page)["Wersja aplikacji"] == WERSJA
 
 
 # ======================================================= urządzenie, nie dane

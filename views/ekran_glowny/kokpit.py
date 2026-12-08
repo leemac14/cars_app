@@ -2,6 +2,7 @@
 
 import db
 import flet as ft
+import log
 import sync
 import utils
 from datetime import datetime
@@ -1733,6 +1734,11 @@ class MiksinKokpitu:
             )
         )
         self.elementy.append(ft.Row(naglowek, vertical_alignment=ft.CrossAxisAlignment.CENTER))
+
+        # Awaria sprzed tego startu (T-14) — prośba o log, dopóki nie pójdzie albo nie dostanie ×.
+        awaria = log.awaria_do_zgloszenia()
+        if awaria:
+            self.elementy.append(utils.baner_awarii(self._page, awaria))
 
         # Kopia zapasowa — tylko zaległa, czyli gdy kopia automatyczna się nie
         # udała albo jest wyłączona. Działająca nie zajmuje na kokpicie ani linijki.
