@@ -28,6 +28,14 @@ from .ustawienia import (
 # `schemat` tylko przy wydaniach sprzed tego ekranu: NAJNIŻSZY schemat bazy, przy którym
 # telefon ma CAŁE wydanie. Nowym niepotrzebny.
 NOWOSCI = [
+    {"wersja": "2026.12.9.2", "pozycje": [
+        {"tytul": "Czytelniejsze menu boczne", "ikona": "MENU_OPEN", "ekran": "kokpit",
+         "opis": "Sekcje mają kolorowe nagłówki i krótki opis pod każdą pozycją, a otwarta jest jedna naraz — "
+                 "sekcję bieżącego ekranu da się teraz zwinąć, a przycisk u góry zwija albo rozwija wszystkie."},
+        {"tytul": "Nowy porządek w menu", "ikona": "LOW_PRIORITY", "ekran": "szukaj",
+         "opis": "Szukaj stoi zaraz pod Kokpitem, wydatki cykliczne są w Kosztach, Kosz w „Dane i kopie”, "
+                 "a edycja, zapis do pliku, sprzedaż i usunięcie auta w osobnej sekcji na dole."},
+    ]},
     {"wersja": "2026.12.9", "pozycje": [
         {"tytul": "Prośba o log po błędzie aplikacji", "ikona": "BUG_REPORT", "ekran": "ustawienia",
          "opis": "Gdy aplikacja trafi na błąd, przy następnym starcie Kokpit powie, kiedy i na którym ekranie to "

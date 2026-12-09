@@ -23,8 +23,8 @@ from .powiadomienia import pokaz_panel_wydatkow_cyklicznych, przycisk_dzwonka
 # nowy ekran dopisany tu jest od razu we wszystkich.
 
 GRUPY_EKRANOW = [
-    # „Start” to grupa jednoelementowa i celowo bez nagłówka w szufladzie —
-    # Kokpit jest punktem wyjścia, a nie jedną z pozycji w kategorii.
+    # „Start” (Kokpit i Szukaj) celowo bez nagłówka w szufladzie — to punkty
+    # wyjścia, a nie pozycje którejś kategorii; nie zwija się z akordeonem.
     {"id": "start",     "tytul": "Start",            "ikona": ft.Icons.SPACE_DASHBOARD, "kolor": ft.Colors.PRIMARY},
     {"id": "pojazd",    "tytul": "Pojazd",           "ikona": ft.Icons.DIRECTIONS_CAR, "kolor": ft.Colors.INDIGO_400},
     {"id": "serwis",    "tytul": "Serwis i zadania", "ikona": ft.Icons.BUILD_CIRCLE,   "kolor": ft.Colors.ORANGE_700},
@@ -33,6 +33,8 @@ GRUPY_EKRANOW = [
     {"id": "garaz",     "tytul": "Garaż i osoby",    "ikona": ft.Icons.GARAGE,         "kolor": ft.Colors.TEAL_600},
     {"id": "dane",      "tytul": "Dane i kopie",     "ikona": ft.Icons.FOLDER_COPY,    "kolor": ft.Colors.BLUE_GREY_500},
     {"id": "aplikacja", "tytul": "Aplikacja",        "ikona": ft.Icons.TUNE,           "kolor": ft.Colors.BLUE_GREY_500},
+    # Działania na bieżącym aucie (sprzedaż, usunięcie) na samym dole — z dala od codziennych.
+    {"id": "zarzadzaj", "tytul": "Zarządzaj pojazdem", "ikona": ft.Icons.MANAGE_ACCOUNTS, "kolor": ft.Colors.BROWN_400},
 ]
 
 
@@ -143,6 +145,9 @@ EKRANY = [
     {"id": "inne", "tytul": "Inne koszty", "opis": "Myjnia, autostrady, parkingi, opłaty",
      "ikona": ft.Icons.RECEIPT_LONG, "grupa": "koszty", "zakladka": 2, "podzakladka": 1,
      "slowa": ["opłaty", "myjnia", "autostrada", "parking", "mandat", "ubezpieczenie", "wydatki"]},
+    {"id": "cykliczne", "tytul": "Wydatki cykliczne", "opis": "Raty, abonamenty, powtarzalne czynności",
+     "ikona": ft.Icons.AUTORENEW, "grupa": "koszty", "akcja": "cykliczne",
+     "slowa": ["abonament", "rata", "co miesiąc", "powtarzalne", "przypomnienie"]},
     {"id": "budzet", "tytul": "Budżet pojazdu", "opis": "Limity na paliwo, serwis i wszystko razem",
      "ikona": ft.Icons.SAVINGS, "grupa": "koszty", "trasa": "/budzet",
      "slowa": ["limit", "budżet", "oszczędzanie", "próg", "wydatki miesięczne"]},
@@ -195,7 +200,7 @@ EKRANY = [
      "kolor": ft.Colors.GREEN_700, "wymaga_pojazdu": False,
      "slowa": ["nowe auto", "dodaj samochód", "garaż"]},
     {"id": "auto-edytuj", "tytul": "Edytuj dane pojazdu", "opis": "Zmień nazwę, zdjęcie, terminy i dane techniczne",
-     "ikona": ft.Icons.EDIT_NOTE, "grupa": "garaz", "akcja": "edytuj_pojazd",
+     "ikona": ft.Icons.EDIT_NOTE, "grupa": "zarzadzaj", "akcja": "edytuj_pojazd",
      "slowa": ["edycja", "zmień dane", "popraw", "nazwa auta", "zdjęcie auta"]},
     {"id": "wspoldzielenie", "tytul": "Współdziel pojazd", "opis": "Zaproś domownika i synchronizuj dane",
      "ikona": ft.Icons.PEOPLE, "grupa": "garaz", "trasa": "/wspoldzielenie",
@@ -203,7 +208,7 @@ EKRANY = [
                "kod qr", "zaproszenie", "dołącz"]},
     {"id": "auto-do-pliku", "tytul": "Zapisz pojazd do pliku",
      "opis": "Auto ze zdjęciami w jednym pliku — na inny telefon albo dla kupującego",
-     "ikona": ft.Icons.SAVE_ALT, "grupa": "garaz", "akcja": "zapisz_pojazd",
+     "ikona": ft.Icons.SAVE_ALT, "grupa": "zarzadzaj", "akcja": "zapisz_pojazd",
      "slowa": ["eksport pojazdu", "przenieś auto", "inny telefon", "kupujący", "przekaż historię", "zip"]},
     {"id": "auto-z-pliku", "tytul": "Wczytaj pojazd z pliku",
      "opis": "Auto z innego telefonu albo od poprzedniego właściciela",
@@ -212,14 +217,11 @@ EKRANY = [
     {"id": "archiwum", "tytul": "Archiwum pojazdów", "opis": "Sprzedane auta z pełną historią",
      "ikona": ft.Icons.INVENTORY, "grupa": "garaz", "trasa": "/archiwum", "wymaga_pojazdu": False,
      "slowa": ["sprzedane", "archiwum", "byłe auta", "poprzedni samochód", "historia sprzedanych"]},
-    {"id": "kosz", "tytul": "Kosz", "opis": "Przywróć usunięte wpisy i pojazdy",
-     "ikona": ft.Icons.DELETE_SWEEP, "grupa": "garaz", "trasa": "/kosz", "wymaga_pojazdu": False,
-     "slowa": ["usunięte", "przywróć", "odzyskaj", "kosz", "skasowane"]},
     {"id": "auto-sprzedaj", "tytul": "Sprzedaj pojazd", "opis": "Auto znika z garażu, historia zostaje",
-     "ikona": ft.Icons.SELL, "grupa": "garaz", "akcja": "sprzedaj_pojazd",
+     "ikona": ft.Icons.SELL, "grupa": "zarzadzaj", "akcja": "sprzedaj_pojazd",
      "slowa": ["sprzedaż", "sprzedane", "zbyłem", "oddałem auto", "archiwizuj"]},
     {"id": "auto-usun", "tytul": "Usuń pojazd", "opis": "Bieżące auto trafi do kosza",
-     "ikona": ft.Icons.DELETE_OUTLINE, "grupa": "garaz", "akcja": "usun_pojazd",
+     "ikona": ft.Icons.DELETE_OUTLINE, "grupa": "zarzadzaj", "akcja": "usun_pojazd",
      "kolor": ft.Colors.RED_700, "slowa": ["skasuj auto", "wyrzuć pojazd"]},
 
     {"id": "kopia", "tytul": "Kopia zapasowa bazy", "opis": "Zapisz całą bazę razem ze zdjęciami",
@@ -243,12 +245,12 @@ EKRANY = [
      "ikona": ft.Icons.HEALTH_AND_SAFETY, "grupa": "dane", "trasa": "/zdrowie-danych",
      "slowa": ["błędy", "nieścisłości", "cofka", "skok licznika", "literówka", "duplikaty", "martwe pliki",
                "brakujące zdjęcia", "porządki", "sprzątanie", "jakość danych", "weryfikacja", "to nie błąd"]},
+    {"id": "kosz", "tytul": "Kosz", "opis": "Przywróć usunięte wpisy i pojazdy",
+     "ikona": ft.Icons.DELETE_SWEEP, "grupa": "dane", "trasa": "/kosz", "wymaga_pojazdu": False,
+     "slowa": ["usunięte", "przywróć", "odzyskaj", "kosz", "skasowane"]},
 
-    {"id": "cykliczne", "tytul": "Wydatki cykliczne", "opis": "Raty, abonamenty, powtarzalne czynności",
-     "ikona": ft.Icons.AUTORENEW, "grupa": "aplikacja", "akcja": "cykliczne",
-     "slowa": ["abonament", "rata", "co miesiąc", "powtarzalne", "przypomnienie"]},
     {"id": "szukaj", "tytul": "Szukaj we wszystkim", "opis": "Wpisy, notatki, kwoty i ekrany",
-     "ikona": ft.Icons.SEARCH, "grupa": "aplikacja", "trasa": "/szukaj",
+     "ikona": ft.Icons.SEARCH, "grupa": "start", "trasa": "/szukaj",
      "slowa": ["wyszukiwarka", "znajdź", "szukaj"]},
     {"id": "ustawienia", "tytul": "Ustawienia", "opis": "Waluta, progi powiadomień, kokpit, kosz",
      "ikona": ft.Icons.SETTINGS, "grupa": "aplikacja", "trasa": "/ustawienia", "wymaga_pojazdu": False,
@@ -285,6 +287,13 @@ EKRAN_ZAKLADKI = {}
 for _e in EKRANY:
     if _e.get("zakladka") is not None:
         EKRAN_ZAKLADKI[(int(_e["zakladka"]), int(_e.get("podzakladka") or 0))] = _e["id"]
+
+
+def ekran_zakladki(zakladka, podzakladka=0):
+    """Id ekranu zakładki głównej. Podzakładka liczy się tylko tam, gdzie jest
+    (Koszty) — zapamiętane „Inne koszty” nie gasi podświetlenia na Kokpicie."""
+    zakladka = int(zakladka or 0)
+    return EKRAN_ZAKLADKI.get((zakladka, int(podzakladka or 0))) or EKRAN_ZAKLADKI.get((zakladka, 0))
 
 
 # Pierwszy segment adresu -> id ekranu. Adresy wieloczłonowe (np. /auto/nowy)
@@ -508,20 +517,25 @@ def _akcja_pozycji(po_kliknieciu, ekran):
 
 
 def _wiersz_szuflady(ekran, liczniki, aktywny, po_kliknieciu):
-    """Pojedyncza pozycja w szufladzie. Aktywny ekran dostaje wypełnioną pigułkę
-    zamiast samego pogrubienia — w pionowej liście dwudziestu wierszy pogrubienie
-    jest za słabym sygnałem, żeby dało się je złapać kątem oka."""
+    """Pozycja szuflady: ikona w kolorze grupy, nazwa (do 2 linii) i krótki opis
+    pod spodem. Wcięta względem nagłówka sekcji, żeby było widać, do czego należy;
+    aktywny ekran dostaje wypełnione tło."""
     kolor = kolor_ekranu(ekran)
     licznik = (liczniki or {}).get(ekran["id"])
 
+    teksty = [ft.Text(
+        ekran["tytul"], size=FS["body"], max_lines=2, overflow=ft.TextOverflow.ELLIPSIS,
+        weight="bold" if aktywny else "w500", color=kolor if aktywny else ft.Colors.ON_SURFACE,
+    )]
+    if ekran.get("opis"):
+        teksty.append(ft.Text(
+            ekran["opis"], size=FS["caption"], max_lines=2, overflow=ft.TextOverflow.ELLIPSIS,
+            color=ft.Colors.ON_SURFACE_VARIANT,
+        ))
+
     tresc = [
-        ft.Icon(ekran["ikona"], size=20, color=kolor if aktywny else ft.Colors.ON_SURFACE_VARIANT),
-        ft.Text(
-            ekran["tytul"], size=FS["body"], expand=True, no_wrap=True,
-            overflow=ft.TextOverflow.ELLIPSIS,
-            weight="bold" if aktywny else "w500",
-            color=kolor if aktywny else ft.Colors.ON_SURFACE,
-        ),
+        ft.Icon(ekran["ikona"], size=20, color=kolor),
+        ft.Column(teksty, spacing=1, tight=True, expand=True),
     ]
     if licznik:
         tresc.append(ft.Container(
@@ -532,51 +546,61 @@ def _wiersz_szuflady(ekran, liczniki, aktywny, po_kliknieciu):
         ))
 
     return ft.Container(
-        padding=ft.Padding(12, 9, 12, 9), border_radius=RADIUS["pill"], ink=True,
+        padding=ft.Padding(22, 8, 12, 8), border_radius=RADIUS["lg"], ink=True,
         bgcolor=ft.Colors.with_opacity(0.13, kolor) if aktywny else None,
-        tooltip=ekran.get("opis"),
         on_click=_akcja_pozycji(po_kliknieciu, ekran),
         content=ft.Row(tresc, spacing=14, vertical_alignment=ft.CrossAxisAlignment.CENTER),
     )
 
 
-def _naglowek_grupy_szuflady(grupa, liczba=None, zwinieta=False, on_click=None, ikona=None):
-    """Nagłówek sekcji szuflady. Z `on_click` staje się przełącznikiem zwijania:
-    dostaje strzałkę, licznik pozycji i ikonę grupy, żeby po zwinięciu dało się
-    poznać, co siedzi w środku, bez rozwijania."""
+def _naglowek_grupy_szuflady(grupa, liczba=None, zwinieta=False, on_click=None, ikona=None,
+                             kolor=None, ma_aktywny=False):
+    """Nagłówek sekcji szuflady w kolorze grupy. Z `on_click` zwija i rozwija
+    sekcję (strzałka, licznik pozycji); `ma_aktywny` — w środku jest bieżący
+    ekran, więc zwinięty nagłówek dostaje tło, żeby nie zgubić „gdzie jestem”."""
+    kolor = kolor or ft.Colors.ON_SURFACE_VARIANT
     tresc = []
     if ikona:
-        tresc.append(ft.Icon(ikona, size=15, color=ft.Colors.with_opacity(0.7, ft.Colors.ON_SURFACE_VARIANT)))
+        tresc.append(ft.Icon(ikona, size=18, color=kolor))
     tresc.append(ft.Text(
-        grupa["tytul"].upper(), size=10, weight="bold", expand=True,
-        no_wrap=True, overflow=ft.TextOverflow.ELLIPSIS,
-        color=ft.Colors.with_opacity(0.7, ft.Colors.ON_SURFACE_VARIANT),
+        grupa["tytul"].upper(), size=FS["label"], weight="bold", expand=True,
+        max_lines=2, overflow=ft.TextOverflow.ELLIPSIS, color=kolor,
+        style=ft.TextStyle(letter_spacing=0.6),
     ))
-    if liczba:
-        tresc.append(ft.Text(str(liczba), size=10, weight="bold",
-                             color=ft.Colors.with_opacity(0.55, ft.Colors.ON_SURFACE_VARIANT)))
+    if liczba and zwinieta:
+        tresc.append(ft.Container(
+            padding=ft.Padding(7, 1, 7, 1), border_radius=RADIUS["pill"],
+            bgcolor=ft.Colors.with_opacity(0.12, kolor),
+            content=ft.Text(str(liczba), size=FS["caption"], color=kolor),
+        ))
     if on_click:
         tresc.append(ft.Icon(
-            ft.Icons.KEYBOARD_ARROW_DOWN if zwinieta else ft.Icons.KEYBOARD_ARROW_UP,
-            size=16, color=ft.Colors.with_opacity(0.7, ft.Colors.ON_SURFACE_VARIANT),
+            ft.Icons.EXPAND_MORE if zwinieta else ft.Icons.EXPAND_LESS,
+            size=20, color=kolor,
         ))
 
     return ft.Container(
-        padding=ft.Padding(14, 12, 10, 6),
-        border_radius=RADIUS["sm"],
+        padding=ft.Padding(14, 11, 10, 11),
+        border_radius=RADIUS["md"],
         ink=bool(on_click),
+        bgcolor=ft.Colors.with_opacity(0.08, kolor) if (ma_aktywny and zwinieta) else None,
         on_click=(lambda e: on_click()) if on_click else None,
-        tooltip="Zwiń / rozwiń sekcję" if on_click else None,
-        content=ft.Row(tresc, spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+        tooltip=("Rozwiń sekcję" if zwinieta else "Zwiń sekcję") if on_click else None,
+        content=ft.Row(tresc, spacing=10, vertical_alignment=ft.CrossAxisAlignment.CENTER),
     )
+
+
+def _kreska_szuflady():
+    return ft.Container(padding=ft.Padding(16, 2, 16, 2),
+                        content=ft.Divider(height=1, thickness=1, color=ft.Colors.OUTLINE_VARIANT))
 
 
 def zbuduj_szuflade(page: ft.Page, state, akcje=None, aktywny_ekran=None, on_pojazdy=None, widok=None):
     """Boczna szuflada — GŁÓWNA mapa aplikacji: wszystkie ekrany pogrupowane, zawsze w
-    tej samej kolejności. Sekcje rozwinięte domyślnie, zwijane dotknięciem nagłówka
-    (pamięć w `szuflada_zwiniete`); zwinięty nagłówek ma ikonę i licznik. `widok` —
-    widok szuflady (do zasunięcia), podawany, bo przy budowie nie ma go jeszcze w
-    page.views."""
+    tej samej kolejności. Sekcje działają jak akordeon (rozwinięcie jednej zwija
+    pozostałe); przy budowie rozwinięta jest sekcja bieżącego ekranu, na Kokpicie —
+    ostatni zapisany układ (`szuflada_zwiniete`). `widok` — widok szuflady (do
+    zasunięcia), podawany, bo przy budowie nie ma go jeszcze w page.views."""
     akcje = akcje or {}
     ma_pojazd = bool(state.auto_id)
     liczniki = db.liczniki_nawigacji(state.auto_id) if ma_pojazd else {}
@@ -590,6 +614,17 @@ def zbuduj_szuflade(page: ft.Page, state, akcje=None, aktywny_ekran=None, on_poj
         tile_padding=ft.Padding(4, 0, 4, 0),
     )
     grupa_aktywnego = (EKRANY_WG_ID.get(aktywny_ekran) or {}).get("grupa")
+    sekcje = [(g, ekrany_grupy(g["id"], akcje, ma_pojazd)) for g in GRUPY_EKRANOW if g["id"] != "start"]
+    sekcje = [(g, pozycje) for g, pozycje in sekcje if pozycje]
+    grupy_sekcji = {g["id"] for g, _ in sekcje}
+
+    # Stan zwinięcia żyje w zbiorze (a nie tylko w bazie): dawniej sekcja bieżącego
+    # ekranu była wymuszenie rozwinięta, więc dotknięcie jej nagłówka zmieniało
+    # zapis, ale nie ekran.
+    zapisane = db.pobierz_zwiniete_grupy_szuflady()
+    zwiniete = set(grupy_sekcji) if zapisane is None else set(zapisane)
+    if grupa_aktywnego in grupy_sekcji:
+        zwiniete = (zwiniete - grupy_sekcji) | (grupy_sekcji - {grupa_aktywnego})
 
     async def przejdz_do(ekran):
         # Najpierw zasuwamy panel, DOPIERO potem przełączamy ekran. Odwrotna
@@ -604,16 +639,30 @@ def zbuduj_szuflade(page: ft.Page, state, akcje=None, aktywny_ekran=None, on_poj
             aktywny=(ekran["id"] == aktywny_ekran), po_kliknieciu=przejdz_do,
         )
 
-    def przelacz(grupa_id):
-        db.przelacz_grupe_szuflady(grupa_id)
+    def zapisz_i_odbuduj():
+        db.zapisz_zwiniete_grupy_szuflady(sorted(zwiniete))
         odbuduj()
 
+    def przelacz(grupa_id):
+        if grupa_id in zwiniete:
+            if grupa_id in grupy_sekcji:
+                zwiniete.update(grupy_sekcji)   # akordeon: otwarta tylko jedna
+            zwiniete.discard(grupa_id)
+        else:
+            zwiniete.add(grupa_id)
+        zapisz_i_odbuduj()
+
+    def przelacz_wszystkie(e):
+        if grupy_sekcji <= zwiniete:
+            zwiniete.difference_update(grupy_sekcji)
+        else:
+            zwiniete.update(grupy_sekcji)
+        zapisz_i_odbuduj()
+
     def odbuduj():
-        zwiniete = set(db.pobierz_zwiniete_grupy_szuflady())
         elementy = [_naglowek_szuflady(page, state, on_pojazdy, widok)]
 
-        # Kokpit stoi zaraz pod nagłówkiem, przed wszystkim innym — to punkt
-        # powrotu, a nie jedna z pozycji którejś kategorii.
+        # Kokpit i Szukaj stoją zaraz pod nagłówkiem — punkty wyjścia, nie kategoria.
         elementy.extend(wiersz(e) for e in ekrany_grupy("start", akcje, ma_pojazd))
 
         if ma_pojazd:
@@ -625,38 +674,44 @@ def zbuduj_szuflade(page: ft.Page, state, akcje=None, aktywny_ekran=None, on_poj
                 if eid in EKRANY_WG_ID
                 and EKRANY_WG_ID[eid]["id"] != aktywny_ekran
                 and EKRANY_WG_ID[eid].get("zakladka") is None
+                and EKRANY_WG_ID[eid].get("grupa") != "start"
             ][:4]
             ostatnie = [e for e in ostatnie if not (e.get("akcja") and not akcje.get(e["akcja"]))]
             if len(ostatnie) >= 2:
                 zwinieta_ost = "ostatnio" in zwiniete
+                elementy.append(_kreska_szuflady())
                 elementy.append(_naglowek_grupy_szuflady(
                     {"tytul": "Ostatnio"}, liczba=len(ostatnie), zwinieta=zwinieta_ost,
                     on_click=lambda: przelacz("ostatnio"), ikona=ft.Icons.HISTORY,
                 ))
                 if not zwinieta_ost:
-                    # Chipy ZAWIJAJĄ się do drugiej linijki zamiast jechać w bok:
-                    # cztery pozycje i tak nie mieściły się w szerokości szuflady,
-                    # a przewijania w poziomie nie było jak zauważyć — brakowało
-                    # suwaka, a myszą nie da się przeciągnąć zawartości.
+                    # Chipy ZAWIJAJĄ się do drugiej linijki zamiast jechać w bok —
+                    # przewijania w poziomie nie było jak zauważyć.
                     elementy.append(ft.Container(
-                        padding=ft.Padding(12, 0, 12, 4),
+                        padding=ft.Padding(16, 0, 12, 6),
                         content=pasek_zawijany(
                             [_chip_ekranu(e, przejdz_do) for e in ostatnie], spacing=6),
                     ))
 
-        for grupa in GRUPY_EKRANOW:
-            if grupa["id"] == "start":
-                continue   # narysowany wyżej, bez nagłówka
-            pozycje = ekrany_grupy(grupa["id"], akcje, ma_pojazd)
-            if not pozycje:
-                continue
-            # Grupa z aktualnie otwartym ekranem zostaje rozwinięta ZAWSZE —
-            # zwinięta sekcja z podświetloną pozycją w środku byłaby jedynym
-            # miejscem, w którym szuflada gubi odpowiedź na „gdzie ja jestem”.
-            zwinieta = grupa["id"] in zwiniete and grupa["id"] != grupa_aktywnego
+        if len(sekcje) > 1:
+            wszystkie_zwiniete = grupy_sekcji <= zwiniete
+            elementy.append(_kreska_szuflady())
+            elementy.append(ft.Row([ft.TextButton(
+                content=ft.Row([
+                    ft.Icon(ft.Icons.UNFOLD_MORE if wszystkie_zwiniete else ft.Icons.UNFOLD_LESS, size=18),
+                    ft.Text("Rozwiń wszystko" if wszystkie_zwiniete else "Zwiń wszystko", size=FS["label"]),
+                ], spacing=6, tight=True),
+                on_click=przelacz_wszystkie,
+            )], alignment=ft.MainAxisAlignment.END))
+
+        for i, (grupa, pozycje) in enumerate(sekcje):
+            zwinieta = grupa["id"] in zwiniete
+            if i:
+                elementy.append(_kreska_szuflady())
             elementy.append(_naglowek_grupy_szuflady(
                 grupa, liczba=len(pozycje), zwinieta=zwinieta,
                 on_click=lambda gid=grupa["id"]: przelacz(gid), ikona=grupa.get("ikona"),
+                kolor=grupa.get("kolor"), ma_aktywny=(grupa["id"] == grupa_aktywnego),
             ))
             if not zwinieta:
                 elementy.extend(wiersz(ekran) for ekran in pozycje)
@@ -1093,6 +1148,7 @@ def pilnuj_gestu_wstecz(widok):
 
 
 __all__ = [
+    "ekran_zakladki",
     "EKRANY",
     "EKRANY_WG_ID",
     "EKRANY_WG_SEGMENTU",

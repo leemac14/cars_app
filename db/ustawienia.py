@@ -27,6 +27,7 @@ USTAWIENIA_INTERFEJSU = frozenset({
     "okno_przyszlosci",             # db.KLUCZ_OKNA_PRZYSZLOSCI
     "kalendarz_eksport",            # db.KLUCZ_EKSPORTU_KALENDARZA
     "premium_kupione",              # db.KLUCZ_PREMIUM
+    "szuflada_zwiniete",
 })
 
 # Układ kokpitu: wspólny „kokpit_widgety” i per pojazd „kokpit_widgety_<id>”.
@@ -339,8 +340,11 @@ def zapisz_moje_imie(imie):
 # ZWINIĘTE, a nie rozwinięte, bo domyślnie wszystko jest otwarte: nowa grupa
 # dołożona do rejestru ekranów ma być widoczna od razu, a nie ukryta dlatego, że
 # nie było jej na starej liście.
-def pobierz_zwiniete_grupy_szuflady() -> list[str]:
-    zapisane = pobierz_ustawienie("szuflada_zwiniete", "") or ""
+def pobierz_zwiniete_grupy_szuflady() -> list[str] | None:
+    """None = układu jeszcze nikt nie ruszał (szuflada startuje zwinięta)."""
+    zapisane = pobierz_ustawienie("szuflada_zwiniete")
+    if zapisane is None:
+        return None
     return [g.strip() for g in zapisane.split(",") if g.strip()]
 
 
@@ -350,7 +354,7 @@ def zapisz_zwiniete_grupy_szuflady(grupy):
 
 def przelacz_grupe_szuflady(grupa_id):
     """Zwija albo rozwija jedną sekcję. Zwraca stan PO zmianie (True = zwinięta)."""
-    grupy = pobierz_zwiniete_grupy_szuflady()
+    grupy = pobierz_zwiniete_grupy_szuflady() or []
     if grupa_id in grupy:
         grupy = [g for g in grupy if g != grupa_id]
         zwinieta = False

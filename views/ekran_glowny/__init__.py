@@ -123,9 +123,7 @@ class MainView(
         # chwili to wyścig, w którym panel czasem się nie pokazuje.
         szuflada = utils.zbuduj_szuflade(
             page, state, self.akcje_nawigacji,
-            aktywny_ekran=utils.EKRAN_ZAKLADKI.get(
-                (int(state.zakladka or 0), int(getattr(state, "koszty_podzakladka", 0) or 0))
-            ),
+            aktywny_ekran=utils.ekran_zakladki(state.zakladka, getattr(state, "koszty_podzakladka", 0)),
             on_pojazdy=self._pokaz_wybor_pojazdow if state.auto_id else None,
             widok=self,
         )
@@ -256,10 +254,8 @@ class MainView(
         try:
             self.drawer = utils.zbuduj_szuflade(
                 self._page, self.state, self.akcje_nawigacji,
-                aktywny_ekran=utils.EKRAN_ZAKLADKI.get(
-                    (int(self.state.zakladka or 0),
-                     int(getattr(self.state, "koszty_podzakladka", 0) or 0))
-                ),
+                aktywny_ekran=utils.ekran_zakladki(
+                    self.state.zakladka, getattr(self.state, "koszty_podzakladka", 0)),
                 on_pojazdy=self._pokaz_wybor_pojazdow if self.state.auto_id else None,
                 widok=self,
             )
