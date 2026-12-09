@@ -47,6 +47,7 @@ from views.rok_view import RokWPigulceView
 from views.miesiac_view import MiesiacWPigulceView
 from views.co_nowego_view import CoNowegoView
 from views.polityka_view import PolitykaView
+from views.licencje_view import LicencjeView
 from views.premium_view import PremiumView
 from views.raty_view import RatyView
 from views.ewidencja_view import EwidencjaPrzebieguView
@@ -934,6 +935,11 @@ def main(page: ft.Page):
             ))
         elif segmenty[0] == "polityka":
             page.views.append(PolitykaView(page, app_state))
+        elif segmenty[0] == "licencje":
+            # Tekst licencji stoi NA spisie — systemowe „wstecz” wraca do spisu, nie na kokpit.
+            page.views.append(LicencjeView(page, app_state))
+            if len(segmenty) > 1:
+                page.views.append(LicencjeView(page, app_state, segmenty[1]))
         elif segmenty[0] == "premium":
             page.views.append(PremiumView(page, app_state, segmenty[1] if len(segmenty) > 1 else None))
         elif segmenty[0] == "timeline":

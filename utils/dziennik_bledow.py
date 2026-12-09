@@ -29,6 +29,7 @@ EKRANY_SPOZA_SPISU = {
     "paragon": "Paragon na później",
     "wykres": "Wykres",
     "dolacz": "Dołączanie do pojazdu",
+    "licencje": "Licencje",
 }
 
 

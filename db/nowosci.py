@@ -28,6 +28,11 @@ from .ustawienia import (
 # `schemat` tylko przy wydaniach sprzed tego ekranu: NAJNIŻSZY schemat bazy, przy którym
 # telefon ma CAŁE wydanie. Nowym niepotrzebny.
 NOWOSCI = [
+    {"wersja": "2026.12.9.3", "pozycje": [
+        {"tytul": "Licencje", "ikona": "COPYRIGHT", "ekran": "ustawienia",
+         "opis": "W Ustawieniach, w karcie „O aplikacji”, jest spis ikon i bibliotek open source, z których "
+                 "korzysta aplikacja — każda pozycja z pełnym tekstem swojej licencji."},
+    ]},
     {"wersja": "2026.12.9.2", "pozycje": [
         {"tytul": "Czytelniejsze menu boczne", "ikona": "MENU_OPEN", "ekran": "kokpit",
          "opis": "Sekcje mają kolorowe nagłówki i krótki opis pod każdą pozycją, a otwarta jest jedna naraz — "

@@ -577,6 +577,15 @@ class UstawieniaView(ft.View):
                                          on_click=lambda e: utils.przejdz(self._page, "/polityka")),
                 ], spacing=utils.SPACING["sm"], vertical_alignment=ft.CrossAxisAlignment.CENTER),
                 ft.Row([
+                    ft.Icon(ft.Icons.COPYRIGHT, size=20, color=ft.Colors.PRIMARY),
+                    ft.Column([
+                        utils.wartosc("Licencje"),
+                        utils.podpis("Ikony i biblioteki open source, z których korzysta aplikacja"),
+                    ], spacing=0, tight=True, expand=True),
+                    ft.FilledTonalButton("Otwórz", icon=ft.Icons.ARROW_FORWARD,
+                                         on_click=lambda e: utils.przejdz(self._page, "/licencje")),
+                ], spacing=utils.SPACING["sm"], vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                ft.Row([
                     ft.Icon(ft.Icons.WORKSPACE_PREMIUM, size=20, color=utils.KOLOR_STATUS["accent"]),
                     ft.Column([
                         utils.wartosc("Premium"),
