@@ -177,6 +177,51 @@ def test_odczyt_vin_bez_nhtsa_daje_marke_i_rok_z_wmi(monkeypatch):
     assert vin.komunikat_odczytu_vin(wynik)[1] == "warning"
 
 
+def test_vin_z_europy_nie_daje_rocznika_z_przyszlosci(monkeypatch):
+    """Litera na 7. miejscu to reguła z Ameryki Płn.: Opel z 2007 (10. znak „7”) wychodził jako 2037,
+    a NHTSA liczy tak samo — rocznik z przyszłości to poprzedni cykl."""
+    from views.formularze import vin
+
+    monkeypatch.setattr(vin, "pobierz_dane_vin", lambda _vin: {"Make": "OPEL", "ModelYear": "2037"})
+    assert vin.rok_produkcji_z_vin("W0L0AHL4878000001") == 2007
+    assert vin.rok_produkcji_z_vin("W0LPD6EC5A8000001") == 2010, "litera i rocznik od 2010 — jak dotąd"
+    wynik = vin.odczytaj_vin("W0L0AHL4878000001")
+    assert (wynik["marka"], wynik["rok"]) == ("Opel", "2007")
+
+
+def test_marka_z_nhtsa_w_zwyklym_zapisie(monkeypatch):
+    """NHTSA podaje marki wersalikami — w nazwie auta było „VOLKSWAGEN Golf”."""
+    from views.formularze import vin
+
+    for z_api, marka in (("VOLKSWAGEN", "Volkswagen"), ("SKODA", "Škoda"), ("MERCEDES-BENZ", "Mercedes-Benz"),
+                         ("TESLA", "Tesla"), ("BMW", "BMW"), ("Kia", "Kia")):
+        monkeypatch.setattr(vin, "pobierz_dane_vin", lambda _vin, m=z_api: {"Make": m})
+        assert vin.odczytaj_vin("WVWZZZAUZGW000001")["marka"] == marka
+
+
+def test_drugi_vin_nie_zostawia_silnika_z_pierwszego(ekran, monkeypatch):
+    """Pojemność, moc i skrzynia nie mają pól w „Pierwszym aucie” — po poprawionym VIN-ie zapisywały
+    się te z pierwszego odczytu."""
+    strona, _ = ekran
+    widok = pomoce.zbuduj_widok(PierwszeAutoView, strona, pomoce.stan_aplikacji())
+    odczyty = iter([
+        {"marka": "Volkswagen", "model": "Golf", "rok": "2016", "pojemnosc": "1968", "moc": "150",
+         "paliwo": "Diesel", "skrzynia": "Automatyczna", "region": "Niemcy", "lokalnie": True, "z_api": True},
+        {"marka": "Opel", "model": None, "rok": "2007", "pojemnosc": None, "moc": None, "paliwo": None,
+         "skrzynia": None, "region": "Niemcy", "lokalnie": True, "z_api": False},
+    ])
+    monkeypatch.setattr(pierwsze_auto_view, "odczytaj_vin", lambda vin: next(odczyty))
+    for numer in ("WVWZZZAUZGW000001", "W0L0AHL4878000001"):
+        widok.e_vin.value = numer
+        asyncio.run(widok._odczytaj_vin())
+    _wypelnij_auto(widok, "Opel", "Astra")
+    for _ in range(3):
+        widok._dalej()
+
+    auto = db.pobierz_dane_pojazdu(widok.state.auto_id)
+    assert (auto["pojemnosc_silnika"], auto["moc_silnika"], auto["skrzynia_biegow"]) == ("", "", "Manualna")
+
+
 def test_vin_w_pelnym_formularzu_pokazuje_pola_baterii(ekran, monkeypatch):
     from views.formularze import auto as formularz
 

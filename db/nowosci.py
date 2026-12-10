@@ -28,6 +28,17 @@ from .ustawienia import (
 # `schemat` tylko przy wydaniach sprzed tego ekranu: NAJNIŻSZY schemat bazy, przy którym
 # telefon ma CAŁE wydanie. Nowym niepotrzebny.
 NOWOSCI = [
+    {"wersja": "2026.12.10.3", "pozycje": [
+        {"tytul": "Duplikat tankowania z dzisiejszą datą", "ikona": "CONTENT_COPY", "ekran": "paliwo",
+         "opis": "„Duplikuj” bierze stację, paliwo i ilość, ale datę ustawia na dziś, a stan licznika zostawia "
+                 "do wpisania — dystans liczy się od ostatniego tankowania."},
+        {"tytul": "Rocznik i marka z numeru VIN", "ikona": "DIRECTIONS_CAR", "ekran": "auto-nowy",
+         "opis": "Starsze auta z Europy (np. Opel z 2007 roku) nie dostają już rocznika z przyszłości, a marka ma "
+                 "zwykły zapis: „Volkswagen”, nie „VOLKSWAGEN”. Poprawiony VIN nie zostawia danych silnika z poprzedniego."},
+        {"tytul": "Kalendarz bez fałszywych podpowiedzi", "ikona": "EVENT_AVAILABLE", "ekran": "co-przede-mna",
+         "opis": "Płatność cykliczna przesunięta o dzień czy dwa na przełomie miesięcy nie wywołuje już podpowiedzi, "
+                 "że kalendarz w telefonie jest nieaktualny."},
+    ]},
     {"wersja": "2026.12.10.2", "pozycje": [
         {"tytul": "Powrót tam, skąd zacząłeś", "ikona": "KEYBOARD_RETURN", "ekran": "szukaj",
          "opis": "Po zapisie, „Anuluj” i strzałce wstecz formularz wraca na ekran, z którego go otwarto: do Roku, "

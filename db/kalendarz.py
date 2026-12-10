@@ -281,9 +281,12 @@ def _zmienione_grupy(wyslane, obecne, wyslano):
             zmienione += 1
         elif MIESIACE_OKRESU.get(okres):
             # Seria kalendarzowa: ten sam dzień miesiąca co N miesięcy (koniec krótszego też pasuje).
+            # Najbliższy termin serii bywa w sąsiednim miesiącu: 28.02 przesunięte na 02.03 to 2 dni.
+            krok = MIESIACE_OKRESU[okres]
             miesiace = (data.year - dawna.year) * 12 + data.month - dawna.month
-            zmienione += int(miesiace % MIESIACE_OKRESU[okres] != 0
-                             or abs((dodaj_miesiace(dawna, miesiace) - data).days) > TOLERANCJA_SERII_DNI)
+            odstep = min((abs((dodaj_miesiace(dawna, m) - data).days)
+                          for m in (miesiace - 1, miesiace, miesiace + 1) if m % krok == 0), default=None)
+            zmienione += int(odstep is None or odstep > TOLERANCJA_SERII_DNI)
         elif okres:
             przesuniecie = (data - dawna).days % okres
             zmienione += int(min(przesuniecie, okres - przesuniecie) > TOLERANCJA_SERII_DNI)

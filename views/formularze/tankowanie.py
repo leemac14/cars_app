@@ -120,13 +120,15 @@ class FormularzTankowanieView(ft.View):
                         self.ostatni_prz = int(prev_res[0])
                     elif w[2]:
                         self.ostatni_prz = max(0, int(cur_prz - float(w[2])))
-            else:
+            if not zrodlo_id or duplikuj_id:
                 c.execute("SELECT MAX(przebieg) FROM tankowania WHERE auto_id=?", (self.state.auto_id,))
                 res = c.fetchone()
-                if res and res[0]:
-                    self.ostatni_prz = int(res[0])
-                if duplikuj_id:
-                    d_val = datetime.now().strftime("%d.%m.%Y")
+                self.ostatni_prz = int(res[0]) if res and res[0] else 0
+            if duplikuj_id:
+                # Duplikat kopiuje wzorzec tankowania, nie zdarzenie (jak wizyta): data dzisiejsza, a licznik
+                # i dystans nowe — dystans od ostatniego tankowania, jak w nowym wpisie.
+                d_val, p_val, dys_val = datetime.now().strftime("%d.%m.%Y"), "", ""
+                self.prz_przy_otwarciu = self.dys_przy_otwarciu = None
         if szablon and not zrodlo_id and not self.szkic:
             if szablon.get("rodzaj_energii") in self.rodzaje:
                 self.rodzaj_energii = szablon["rodzaj_energii"]

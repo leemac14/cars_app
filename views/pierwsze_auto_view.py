@@ -302,7 +302,11 @@ class PierwszeAutoView(ft.View):
             self.paliwo = wynik["paliwo"]
             self._odswiez_paliwa()
             self._odswiez_podzespoly()
-        self._dodatkowe.update({klucz: wynik[klucz] for klucz in ("pojemnosc", "moc", "skrzynia") if wynik[klucz]})
+        # Silnik i skrzynia nie mają tu pól — po zmianie VIN-u dane poprzedniego nie mogą zostać.
+        for klucz in ("pojemnosc", "moc", "skrzynia"):
+            self._dodatkowe.pop(klucz, None)
+            if wynik[klucz]:
+                self._dodatkowe[klucz] = wynik[klucz]
         komunikat, stan = komunikat_odczytu_vin(wynik)
         self.t_vin.value = self._opis_odczytu(wynik) or "Nie rozpoznałem tego VIN-u — wpisz markę i model sam."
         self._page.update()

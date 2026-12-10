@@ -6,7 +6,7 @@
 # requirements.txt pomija — zgodności obu pilnuje tests/test_premium.py. Sekcja świadomie
 # bez `name`: nazwę pod ikoną ustawia `product`, a identyfikator jest w [tool.flet.android].
 [project]
-version = "2026.12.10.2"
+version = "2026.12.10.3"
 dependencies = [
     "flet==1.0.4",
     "flet-charts==1.0.4",
@@ -28,7 +28,7 @@ artifact = "LEEMAC_APP"
 # numerem. Liczony z wersji: RRRRMMDD i dwie cyfry na kolejne wydanie dnia (2026.12.8 →
 # 2026120800, 2026.12.8.2 → 2026120802). Każde wydanie zmienia go razem z `version` —
 # pilnuje tests/test_sklep_play.py.
-build_number = 2026121002
+build_number = 2026121003
 # Logo: assets/icon.png (ikona i ekran powitalny w jasnym motywie), assets/splash_dark.png
 # (białe koło z autem w ciemnym — czarny dach na ciemnym tle by zniknął).
 

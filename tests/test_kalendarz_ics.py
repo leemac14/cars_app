@@ -270,10 +270,20 @@ def test_uid_stale_a_seria_jednym_wpisem(baza):
     drugi = {w["uid"]: (w["data"], w["powtorz"]) for w in plik([a])[1]["wpisy"]}
     assert set(drugi) == set(pierwszy), "zapłacone przesuwa serię, nie dokłada wpisów"
     (myjnia,) = [u for u in drugi if "-cykliczny-" in u]
-    assert pierwszy[myjnia] == (date.today(), (30, 13))
+
+    def wystapien(od):
+        """Wystąpienia w oknie 365 dni, termin po terminie jak w aplikacji — z 29 lutego w oknie
+        ostatnie wypadało poza nie (od 01.03.2027 sztywne 13 i 12 nie przechodziły)."""
+        dzien, ile = od, 0
+        while (dzien - date.today()).days <= db.OKNO_KALENDARZA:
+            dzien, ile = db.termin_po_okresach(dzien, 30), ile + 1
+        return ile
+
+    assert pierwszy[myjnia] == (date.today(), (30, wystapien(date.today())))
     # Okres 30 dni to miesiąc kalendarzowy (db.termin_po_okresach) — w miesiącu z 31 dniami
     # „+30 dni” wypada dzień wcześniej i test zależał od daty uruchomienia.
-    assert drugi[myjnia] == (db.termin_po_okresach(date.today(), 30), (30, 12))
+    nastepny = db.termin_po_okresach(date.today(), 30)
+    assert drugi[myjnia] == (nastepny, (30, wystapien(nastepny)))
 
     assert db.numer_wysylki_kalendarza() == 1
     wyslij([a])
@@ -295,11 +305,18 @@ def test_podpowiedz_milczy_dopoki_kalendarz_sie_zgadza(baza):
     db.oznacz_zaplacony_wydatek_cykliczny(db.pobierz_wydatki_cykliczne(a)[0][0], a)
     assert db.stan_kalendarza(a) is None, "zapłacone w terminie zgadza się z kalendarzem"
 
-    with db.polacz_baze() as conn:
-        conn.execute("UPDATE wydatki_cykliczne SET nastepna_data=? WHERE auto_id=?", (za_dni(32), a))
+    # Przesunięcia od terminu po zapłacie: 30 dni to miesiąc kalendarzowy, więc „za 32 dni” bywało
+    # o 4 dni dalej (31.01 → 28.02) i test padał w końcówkach miesięcy.
+    po_zaplacie = datetime.strptime(db.pobierz_wydatki_cykliczne(a)[0][4], "%d.%m.%Y").date()
+
+    def przesun(dni):
+        with db.polacz_baze() as conn:
+            conn.execute("UPDATE wydatki_cykliczne SET nastepna_data=? WHERE auto_id=?",
+                         ((po_zaplacie + timedelta(days=dni)).strftime("%d.%m.%Y"), a))
+
+    przesun(2)
     assert db.stan_kalendarza(a) is None, f"przesunięcie o 2 dni mieści się w {db.TOLERANCJA_SERII_DNI}"
-    with db.polacz_baze() as conn:
-        conn.execute("UPDATE wydatki_cykliczne SET nastepna_data=? WHERE auto_id=?", (za_dni(20), a))
+    przesun(-10)
     assert db.stan_kalendarza(a)["zmienione"] == 1, "seria rozjechała się o 10 dni"
 
     # Niezapłacone po terminie: następne liczą się od dziś i płyną z każdym dniem —
@@ -310,6 +327,18 @@ def test_podpowiedz_milczy_dopoki_kalendarz_sie_zgadza(baza):
     pojutrze = date.today() + timedelta(days=5)
     assert all(t["po_zaleglym"] for t in db.terminy_kalendarza(a, dzis=pojutrze) if t["okres_dni"])
     assert db.stan_kalendarza(a, dzis=pojutrze) is None
+
+
+def test_seria_przesunieta_przez_granice_miesiaca_miesci_sie_w_tolerancji():
+    """Przesunięcie o 2 dni na sąsiedni miesiąc (28.02 → 02.03) liczyło się od wystąpienia z marca
+    (31.03, 29 dni) — podpowiedź „kalendarz nieaktualny” zapalała się bez powodu."""
+    from db.kalendarz import _zmienione_grupy
+
+    wyslane, wyslano = {"myjnia": ["2027-01-31", 30], "kwartal": ["2027-03-01", 90]}, date(2027, 1, 31)
+    assert _zmienione_grupy(wyslane, {"myjnia": (date(2027, 3, 2), 30)}, wyslano) == 0
+    assert _zmienione_grupy(wyslane, {"kwartal": (date(2027, 2, 27), 90)}, wyslano) == 0
+    assert _zmienione_grupy(wyslane, {"myjnia": (date(2027, 3, 10), 30)}, wyslano) == 1
+    assert _zmienione_grupy(wyslane, {"kwartal": (date(2027, 4, 1), 90)}, wyslano) == 1
 
 
 def test_podpowiedz_po_zmianie_terminow_i_na_koniec_okna(baza):

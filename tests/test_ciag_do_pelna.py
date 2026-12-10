@@ -253,6 +253,20 @@ def test_duplikat_niepelnego_od_razu_pokazuje_pasek(baza, otworz_formularz):
     assert widok.baner_ciagu.visible and widok.t_ciagu.value.startswith("2 tankowania z rzędu")
 
 
+def test_duplikat_ma_dzisiejsza_date_i_nowy_licznik(baza, otworz_formularz):
+    """Duplikat brał datę, licznik i dystans źródła (zerowanie daty stało w martwej gałęzi) —
+    zapis bez poprawek dawał drugie tankowanie w tamtym dniu i przy tamtym stanie licznika."""
+    auto = _auto()
+    zrodlo = _tankuj(auto, "01.09.2026", 10000, 40, True)
+    _tankuj(auto, "10.09.2026", 10500, 35, True)
+    widok = otworz_formularz(auto, duplikuj=zrodlo)
+
+    assert widok.e_d.value == date.today().strftime("%d.%m.%Y")
+    assert (widok.e_p.value, widok.e_dys.value, widok.e_l.value) == ("", "", "40")
+    widok.e_dys.value = "450"
+    assert widok._przebieg_z_pol() == 10950, "dystans od ostatniego tankowania, nie od poprzednika źródła"
+
+
 # ------------------------------------------------------------ wskaźnik baku
 
 

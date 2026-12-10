@@ -1,7 +1,9 @@
 """Odczyt danych z numeru VIN: zapytanie do NHTSA i rozpoznanie lokalne."""
 
 import json
+import unicodedata
 import urllib.request
+from datetime import date
 
 
 def pobierz_dane_vin(vin: str) -> dict:
@@ -35,15 +37,18 @@ _ISO3779_KOD_ROKU = {
 
 def rok_produkcji_z_vin(vin: str):
     """Przybliżony rok produkcji z 10. znaku VIN; cykl 30-letni rozstrzyga 7. znak
-    (litera — 2010+, cyfra — 1980–2009). None przy nietypowej długości albo nieznanym
-    znaku."""
+    (litera — 2010+, cyfra — 1980–2009), chyba że wyszedłby rok z przyszłości. None przy
+    nietypowej długości albo nieznanym znaku."""
     vin = (vin or "").strip().upper()
     if len(vin) != 17:
         return None
     bazowy_rok = _ISO3779_KOD_ROKU.get(vin[9])
     if bazowy_rok is None:
         return None
-    return bazowy_rok + 30 if vin[6].isalpha() else bazowy_rok
+    rok = bazowy_rok + 30 if vin[6].isalpha() else bazowy_rok
+    # Reguła 7. znaku jest z Ameryki Płn.: w VIN-ie z Europy litera stoi i w autach sprzed 2010
+    # (Opel 2007 wychodził jako 2037) — rocznik z przyszłości to poprzedni cykl.
+    return bazowy_rok if rok > date.today().year + 1 else rok
 
 
 # --- Lokalne rozpoznawanie WMI (3 pierwsze znaki VIN) ---
@@ -128,6 +133,26 @@ def _calkowita(tekst, mnoznik=1):
         return None
 
 
+def _klucz_marki(marka):
+    return unicodedata.normalize("NFKD", marka).encode("ascii", "ignore").decode().casefold()
+
+
+def _marka_z_api(tekst):
+    """NHTSA pisze marki wersalikami („VOLKSWAGEN”, „SKODA”): znana z WMI wraca w swoim zapisie,
+    inna dłuższa niż skrót — jak nazwa („TESLA” → „Tesla”); „BMW”, „KIA” zostają."""
+    marka = " ".join(str(tekst or "").split())
+    znane = {_klucz_marki(m): m for m in WMI_PRODUCENCI.values()}
+    if _klucz_marki(marka) in znane:
+        return znane[_klucz_marki(marka)]
+    return marka.title() if marka.isupper() and len(marka) > 3 else marka
+
+
+def _rok_z_api(tekst):
+    """ModelYear z NHTSA liczy się tą samą regułą 7. znaku — rok z przyszłości odpada."""
+    rok = _calkowita(tekst)
+    return rok if rok and int(rok) <= date.today().year + 1 else None
+
+
 def odczytaj_vin(vin: str) -> dict:
     """Marka i rok z WMI bez sieci, reszta z NHTSA, gdy odpowie (bonus — jej brak to nie
     porażka). BLOKUJĄCA — tylko przez `asyncio.to_thread`. Klucze: marka, model, rok,
@@ -144,9 +169,9 @@ def odczytaj_vin(vin: str) -> dict:
     paliwo = (dane.get("FuelTypePrimary") or "").lower()
     skrzynia = (dane.get("TransmissionStyle") or "").lower()
     z_api = {
-        "marka": (dane.get("Make") or "").strip(),
+        "marka": _marka_z_api(dane.get("Make")),
         "model": (dane.get("Model") or "").strip(),
-        "rok": (dane.get("ModelYear") or "").strip(),
+        "rok": _rok_z_api(dane.get("ModelYear")),
         "pojemnosc": _calkowita(dane.get("DisplacementCC")) or _calkowita(dane.get("DisplacementL"), 1000),
         "moc": _calkowita(dane.get("EngineHP")),
         "paliwo": next((typ for fragment, typ in _PALIWO_NHTSA if fragment in paliwo), None),
