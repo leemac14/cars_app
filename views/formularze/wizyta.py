@@ -172,7 +172,7 @@ class FormularzWizytyView(ft.View):
 
         self._stan_poczatkowy = self._migawka_formularza()
         # Formularz ze szkicu wraca do kolejki — i przy anulowaniu, i po zapisie.
-        self.powrot = "/do-wpisania" if self.szkic else "/wizyty"
+        self.powrot = "/do-wpisania" if self.szkic else utils.powrot_formularza(state, "/wizyty")
         appbar = utils.zbuduj_pasek_z_powrotem(page, "Edycja wizyty" if w_id else "Nowa wizyta", self.powrot, on_save=self.zapisz, czy_zmieniono=self._czy_zmieniono)
         
         k1 = utils.karta_formularza(
@@ -792,7 +792,7 @@ class FormularzWizytyView(ft.View):
         zmiana_opon = db.zamontuj_po_wymianie(self.state.auto_id, wpis_opon[1], self.e_d.value, prz,
                                               wpis_opon[0]) if wpis_opon else None
         utils.wypchnij_w_tle(self._page, self.state.auto_id, "wizyta")
-        utils.przejdz(self._page, utils.trasa_po_zapisie_szkicu(self.state.auto_id, "/wizyty") if self.szkic else "/wizyty")
+        utils.przejdz(self._page, utils.trasa_po_zapisie_szkicu(self.state.auto_id, "/wizyty") if self.szkic else self.powrot)
         dopisek = utils.dopisek_kolejki(self.state.auto_id) if self.szkic else ""
         if zmiana_opon and zmiana_opon.get("ok"):
             dopisek = f" Założono opony {zmiana_opon['na'].lower()} z magazynu.{dopisek}"

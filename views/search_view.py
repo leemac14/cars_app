@@ -35,7 +35,7 @@ class SzukajView(ft.View):
         "żeby wejść prosto tam, gdzie trzeba."
     )
 
-    def __init__(self, page: ft.Page, state):
+    def __init__(self, page: ft.Page, state, wyniki=False):
         self._page = page
         self.state = state
         self._mapa_tagow = None
@@ -55,8 +55,10 @@ class SzukajView(ft.View):
             )
             return
 
-        # Fraza podana przez inny ekran (tag z wykresu tagów) — wyniki gotowe od wejścia.
-        fraza_startowa = getattr(state, "fraza_wyszukiwania", None)
+        # Fraza podana przez inny ekran (tag z wykresu tagów) albo powrót z otwartego wyniku
+        # (/szukaj/wyniki) — wyniki gotowe od wejścia.
+        fraza_startowa = getattr(state, "fraza_wyszukiwania", None) or (
+            getattr(state, "fraza_powrotu", None) if wyniki else None)
         state.fraza_wyszukiwania = None
         self.pole_wyszukiwarki = ft.TextField(
             value=fraza_startowa or "",
@@ -124,7 +126,7 @@ class SzukajView(ft.View):
         ]
 
         super().__init__(
-            route="/szukaj", padding=15, spacing=15, appbar=appbar,
+            route="/szukaj/wyniki" if fraza_startowa else "/szukaj", padding=15, spacing=15, appbar=appbar,
             controls=elementy, scroll=ft.ScrollMode.AUTO
         )
         if fraza_startowa:
@@ -307,6 +309,9 @@ class SzukajView(ft.View):
 
     def _wyszukaj(self, e, odswiez=True):
         zapytanie = (self.pole_wyszukiwarki.value or "").strip()
+        # Adres mówi, czy są wyniki: formularz otwarty z wyniku wraca na /szukaj/wyniki z tą frazą.
+        self.state.fraza_powrotu = zapytanie or None
+        self.route = "/szukaj/wyniki" if zapytanie else "/szukaj"
         self.lista_wynikow.controls.clear()
         self._odswiez_ostatnie()
 

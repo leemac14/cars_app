@@ -68,7 +68,9 @@ class FormularzDolewkiView(ft.View):
         self._przelicz(aktualizuj=False)
         self._stan_poczatkowy = self._migawka_formularza()
 
-        powrot = f"/dolewki/{plyn}"
+        # Z listy dolewek jak dotąd (zapis — lista zapisanego płynu); skądinąd — tam, skąd otwarto.
+        self.skad_otwarto = utils.powrot_formularza(state, wlasny="/dolewki")
+        powrot = self.skad_otwarto or f"/dolewki/{plyn}"
         appbar = utils.zbuduj_pasek_z_powrotem(page, "Edycja dolewki" if wpis else "Nowa dolewka", powrot,
                                                on_save=self.zapisz, czy_zmieniono=self._czy_zmieniono)
         k1 = utils.karta_formularza(
@@ -223,7 +225,7 @@ class FormularzDolewkiView(ft.View):
         utils.zapisz_notatke_z_formularza("dolewki", rekord_id, self.k_notatka.value, self.notatka_bazowa)
         utils.wypchnij_w_tle(self._page, self.state.auto_id, "dolewka")
         self.state.dolewki_plyn = dane["plyn"]
-        utils.przejdz(self._page, f"/dolewki/{dane['plyn']}")
+        utils.przejdz(self._page, self.skad_otwarto or f"/dolewki/{dane['plyn']}")
         z = db.zuzycie_plynu(self.state.auto_id, dane["plyn"])
         dopisek = f" • zużycie {db.tekst_zuzycia(z['na_1000'], self.j)}" if z and z["na_1000"] is not None else ""
         utils.pokaz_komunikat(self._page, f"Zapisano dolewkę {db.tekst_litrow(dane['ilosc'])}{dopisek}")

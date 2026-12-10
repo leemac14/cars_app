@@ -314,7 +314,7 @@ class FormularzPomiaruView(ft.View):
         self.k = db.komplet_opon(state.auto_id, zestaw_id) if state.auto_id and zestaw_id else None
         trasa = (f"/magazyn/opony/pomiar/edytuj/{self.pomiar_id}" if self.pomiar_id
                  else f"/magazyn/opony/{zestaw_id}/pomiar" if zestaw_id else "/magazyn/opony/pomiar")
-        self.powrot = f"/magazyn/opony/{zestaw_id}" if self.k else "/magazyn"
+        self.powrot = utils.powrot_formularza(state, f"/magazyn/opony/{zestaw_id}" if self.k else "/magazyn", "/magazyn")
 
         if not self.k or (pomiar_id and not self.pomiar):
             appbar = utils.zbuduj_pasek_z_powrotem(page, "Pomiar bieżnika", self.powrot, ikona=ft.Icons.SQUARE_FOOT)

@@ -62,8 +62,9 @@ class FormularzDokumentuView(ft.View):
         self._opisz_rodzaj(rodzaj)
 
         self._stan_poczatkowy = self._migawka_formularza()
+        self.powrot = utils.powrot_formularza(state, "/dokumenty")
         appbar = utils.zbuduj_pasek_z_powrotem(
-            page, "Edycja dokumentu" if self.dokument_id else "Nowy dokument", "/dokumenty",
+            page, "Edycja dokumentu" if self.dokument_id else "Nowy dokument", self.powrot,
             on_save=self.zapisz, czy_zmieniono=self._czy_zmieniono)
         k1 = utils.karta_formularza([self.e_rodzaj, self.e_nazwa, self.e_numer, self.e_od, self.e_do, self.t_karta],
                                     "Dokument", ft.Icons.FOLDER_SHARED, domyslnie_otwarte=True, page=page)
@@ -74,7 +75,7 @@ class FormularzDokumentuView(ft.View):
         super().__init__(
             route=f"/dokumenty/edytuj/{self.dokument_id}" if self.dokument_id else "/dokumenty/nowy",
             padding=15, spacing=15, appbar=appbar, scroll=ft.ScrollMode.AUTO,
-            controls=[k1, k2, k3, utils.przyciski_akcji(page, "Zapisz dokument", self.zapisz, "/dokumenty")],
+            controls=[k1, k2, k3, utils.przyciski_akcji(page, "Zapisz dokument", self.zapisz, self.powrot)],
         )
 
     def _pole_daty_z_czyszczeniem(self, etykieta, wartosc):
@@ -140,7 +141,7 @@ class FormularzDokumentuView(ft.View):
             self.pliki.zapisz_w(conn, dokument_id, self.state.auto_id)
 
         utils.wypchnij_w_tle(self._page, self.state.auto_id, "dokument pojazdu")
-        utils.przejdz(self._page, "/dokumenty")
+        utils.przejdz(self._page, self.powrot)
         utils.pokaz_komunikat(self._page, f"Zapisano: {db.etykieta_dokumentu(pola['rodzaj'])}.")
 
 

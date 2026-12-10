@@ -104,8 +104,9 @@ class FormularzRatyView(ft.View):
         self._przelicz(odswiez=False)
 
         self._stan_poczatkowy = self._migawka_formularza()
+        self.powrot = utils.powrot_formularza(state, "/raty")
         appbar = utils.zbuduj_pasek_z_powrotem(
-            page, "Umowa raty" if self.wydatek_id else "Nowy leasing lub kredyt", "/raty",
+            page, "Umowa raty" if self.wydatek_id else "Nowy leasing lub kredyt", self.powrot,
             on_save=self.zapisz, czy_zmieniono=self._czy_zmieniono,
         )
         elementy = []
@@ -123,7 +124,7 @@ class FormularzRatyView(ft.View):
                                    "Co już zapłacone", ft.Icons.TASK_ALT, domyslnie_otwarte=True, page=page),
             utils.karta_formularza([self.podglad], "Podgląd harmonogramu", ft.Icons.PREVIEW,
                                    domyslnie_otwarte=True, page=page),
-            utils.przyciski_akcji(page, "Zapisz umowę", self.zapisz, "/raty"),
+            utils.przyciski_akcji(page, "Zapisz umowę", self.zapisz, self.powrot),
         ]
         super().__init__(
             route=f"/raty/edytuj/{self.wydatek_id}" if self.wydatek_id else "/raty/nowa",
@@ -386,7 +387,7 @@ class FormularzRatyView(ft.View):
             return utils.pokaz_komunikat(self._page, "Nie zapisano — tej umowy już nie ma.", utils.KOLOR_STATUS["error"])
 
         utils.wypchnij_w_tle(self._page, self.state.auto_id, "umowa raty")
-        utils.przejdz(self._page, "/raty")
+        utils.przejdz(self._page, self.powrot)
         if harmonogram["zakonczona"]:
             utils.pokaz_komunikat(self._page, "Zapisano umowę — jest już spłacona.")
         else:

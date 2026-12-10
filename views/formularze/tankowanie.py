@@ -311,7 +311,7 @@ class FormularzTankowanieView(ft.View):
 
         self._stan_poczatkowy = self._migawka_formularza()
         # Formularz ze szkicu wraca do kolejki — i przy anulowaniu, i po zapisie.
-        self.powrot = "/do-wpisania" if self.szkic else "/"
+        self.powrot = "/do-wpisania" if self.szkic else utils.powrot_formularza(state, "/")
         appbar = utils.zbuduj_pasek_z_powrotem(page, f"Edycja: {self.etykiety['zdarzenie']}" if t_id else f"Nowe {self.etykiety['zdarzenie']}", self.powrot, on_save=self.zapisz, czy_zmieniono=self._czy_zmieniono)
         
         wiersz_przebiegu = ft.Row([
@@ -590,7 +590,7 @@ class FormularzTankowanieView(ft.View):
             utils.przejdz(self._page, utils.trasa_po_zapisie_szkicu(self.state.auto_id, "/"))
             utils.pokaz_komunikat(self._page, f"Zapisano {self.etykiety['zdarzenie']}!{utils.dopisek_kolejki(self.state.auto_id)}")
             return
-        utils.przejdz(self._page, "/")
+        utils.przejdz(self._page, self.powrot)
         utils.pokaz_komunikat(self._page, f"Zapisano {self.etykiety['zdarzenie']}!")
 
 

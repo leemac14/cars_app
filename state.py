@@ -32,6 +32,10 @@ class AppState:
         self.wykonanie_do_zrobienia = None
         # Fraza, z którą otworzy się wyszukiwarka (tag z wykresu tagów) — zużywana raz.
         self.fraza_wyszukiwania = None
+        # Fraza wyników na ekranie wyszukiwarki — powrót z otwartego wyniku (/szukaj/wyniki) pokaże je znowu.
+        self.fraza_powrotu = None
+        # Trasa ekranu, z którego otwarto bieżący formularz — ustawia router (utils.powrot_formularza).
+        self.powrot_formularza = None
         # Plik innej aplikacji wybrany na powitaniu („Mam dane z Fuelio”): wypełnia „Pierwsze auto”,
         # a import wczytuje go bez drugiego wyboru — zużywany raz (utils.odczytaj_plik_innej_aplikacji).
         self.plik_importu = None

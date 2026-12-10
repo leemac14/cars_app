@@ -28,6 +28,12 @@ from .ustawienia import (
 # `schemat` tylko przy wydaniach sprzed tego ekranu: NAJNIŻSZY schemat bazy, przy którym
 # telefon ma CAŁE wydanie. Nowym niepotrzebny.
 NOWOSCI = [
+    {"wersja": "2026.12.10.2", "pozycje": [
+        {"tytul": "Powrót tam, skąd zacząłeś", "ikona": "KEYBOARD_RETURN", "ekran": "szukaj",
+         "opis": "Po zapisie, „Anuluj” i strzałce wstecz formularz wraca na ekran, z którego go otwarto: do Roku, "
+                 "Miesiąca, karty pojazdu albo do wyników wyszukiwania z tą samą frazą — a nie na Kokpit. Tak samo "
+                 "wizyta, wymiana, dolewka i edycja auta."},
+    ]},
     {"wersja": "2026.12.10", "pozycje": [
         {"tytul": "Pierwsze auto w trzech krokach", "ikona": "ROCKET_LAUNCH", "ekran": "kokpit",
          "opis": "Nowa osoba zaczyna od powitania: auto z numeru VIN, potem OC i przegląd, na koniec licznik. "

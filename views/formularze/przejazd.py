@@ -72,7 +72,9 @@ class FormularzPrzejazduView(ft.View):
         self._podpowiedz_kilometry(aktualizuj=False)
 
         self._stan_poczatkowy = self._migawka_formularza()
-        self.powrot_do = powrot_do or self._trasa_miesiaca(dane["data"])
+        # Z ewidencji jak dotąd (zapis — miesiąc zapisanej daty); skądinąd — tam, skąd otwarto.
+        self.skad_otwarto = powrot_do or utils.powrot_formularza(state, wlasny="/ewidencja")
+        self.powrot_do = self.skad_otwarto or self._trasa_miesiaca(dane["data"])
         tytul = {"powtorz": "Powtórz przejazd", "powrot": "Trasa powrotna"}.get(
             next((k for k in ("powtorz", "powrot") if k in zrodlo), ""), "Nowy przejazd")
         appbar = utils.zbuduj_pasek_z_powrotem(
@@ -446,7 +448,7 @@ class FormularzPrzejazduView(ft.View):
                                          utils.KOLOR_STATUS["error"])
         utils.zapisz_notatke_z_formularza("przejazdy", rekord_id, self.k_notatka.value, self.notatka_bazowa)
         utils.wypchnij_w_tle(self._page, self.state.auto_id, "przejazd")
-        utils.przejdz(self._page, self._trasa_miesiaca(dane["data"]))
+        utils.przejdz(self._page, self.skad_otwarto or self._trasa_miesiaca(dane["data"]))
         rodzaj = "służbowo" if dane["sluzbowy"] else "prywatnie"
         utils.pokaz_komunikat(self._page, f"Zapisano przejazd • {db.tekst_km_przejazdu(dane['km'], self.j)} {rodzaj}")
 

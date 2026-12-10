@@ -411,8 +411,9 @@ class FormularzZdjecieKaroseriiView(ft.View):
         self.e_opis = ft.TextField(label="Opis / Notatki", value=opis_val, multiline=True, min_lines=2, max_lines=4, **utils.styl_pola())
 
         self._stan_poczatkowy = self._migawka_formularza()
+        self.powrot = utils.powrot_formularza(state, "/karoseria", "/karoseria")
         appbar = utils.zbuduj_pasek_z_powrotem(
-            page, "Edycja wpisu galerii" if wpis_id else "Nowe zdjęcia do rejestru", "/karoseria",
+            page, "Edycja wpisu galerii" if wpis_id else "Nowe zdjęcia do rejestru", self.powrot,
             on_save=self.zapisz, czy_zmieniono=self._czy_zmieniono
         )
 
@@ -436,7 +437,7 @@ class FormularzZdjecieKaroseriiView(ft.View):
         k3 = utils.karta_formularza([self.e_d, self.e_p], "Kontekst", ft.Icons.SPEED)
 
         tekst_przycisku = "Zapisz zdjęcie" if wpis_id else "Zapisz zdjęcia"
-        elementy = [k1, k2, k3, utils.przyciski_akcji(page, tekst_przycisku, self.zapisz, "/karoseria")]
+        elementy = [k1, k2, k3, utils.przyciski_akcji(page, tekst_przycisku, self.zapisz, self.powrot)]
 
         super().__init__(
             route=f"/karoseria/edytuj/{wpis_id}" if wpis_id else "/karoseria/nowe",
@@ -484,7 +485,7 @@ class FormularzZdjecieKaroseriiView(ft.View):
             if przygotowany:
                 db.zamknij_szkice_po_kopii([wynik_komponentu])  # zdjęcie z „Do wpisania” ma już kopię
 
-            utils.przejdz(self._page, "/karoseria")
+            utils.przejdz(self._page, self.powrot)
             utils.pokaz_komunikat(self._page, "Zapisano wpis w galerii!")
             return
 
@@ -517,7 +518,7 @@ class FormularzZdjecieKaroseriiView(ft.View):
 
         # Zdjęcia z „Do wpisania” mają już kopie w galerii — szkice znikają z kolejki.
         db.zamknij_szkice_po_kopii(uzyte)
-        utils.przejdz(self._page, "/karoseria")
+        utils.przejdz(self._page, self.powrot)
         ile_wybranych, ile_zapisanych = len(sciezki_zrodlowe), len(przygotowane)
         if ile_zapisanych < ile_wybranych:
             utils.pokaz_komunikat(

@@ -84,7 +84,7 @@ class FormularzInneView(ft.View):
 
         self._stan_poczatkowy = self._migawka_formularza()
         # Formularz ze szkicu wraca do kolejki — i przy anulowaniu, i po zapisie.
-        self.powrot = "/do-wpisania" if self.szkic else "/"
+        self.powrot = "/do-wpisania" if self.szkic else utils.powrot_formularza(state, "/")
         appbar = utils.zbuduj_pasek_z_powrotem(page, "Edycja kosztu" if i_id else "Nowy koszt", self.powrot, on_save=self.zapisz, czy_zmieniono=self._czy_zmieniono)
         k1 = utils.karta_formularza(
             [self.e_d, self.e_kat, ft.Text("Przypisane tagi:", size=13, weight="bold"), self.k_tagi, self.e_o, self.e_kw],
@@ -168,7 +168,7 @@ class FormularzInneView(ft.View):
             utils.przejdz(self._page, utils.trasa_po_zapisie_szkicu(self.state.auto_id, "/"))
             utils.pokaz_komunikat(self._page, f"Zapisano koszt • {kategoria}.{utils.dopisek_kolejki(self.state.auto_id)}")
             return
-        utils.przejdz(self._page, "/")
+        utils.przejdz(self._page, self.powrot)
         utils.pokaz_komunikat(self._page, f"Zapisano koszt • {kategoria}")
 
 

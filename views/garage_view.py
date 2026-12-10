@@ -697,7 +697,8 @@ class FormularzOponyView(ft.View):
             w["rozmiar"] = (db.pobierz_dane_pojazdu(state.auto_id) or {}).get("rozmiar_opon") if state.auto_id else None
         self.pz_km = w.get("przebieg_zakupu") or None  # przebieg przy zakupie w km, jak w bazie
         self.na_felgach_pocz = w.get("na_felgach")
-        self.powrot = f"/magazyn/opony/{zestaw_id}" if zestaw_id else "/magazyn"
+        self.skad_otwarto = utils.powrot_formularza(state, wlasny="/magazyn")
+        self.powrot = self.skad_otwarto or (f"/magazyn/opony/{zestaw_id}" if zestaw_id else "/magazyn")
 
         def tekst(pole):
             return str(w.get(pole) or "")
@@ -852,7 +853,7 @@ class FormularzOponyView(ft.View):
                                              data=(self.e_od.value or "").strip() or None)
 
         utils.wypchnij_w_tle(self._page, self.state.auto_id, "zestaw opon")
-        utils.przejdz(self._page, f"/magazyn/opony/{nowy_id}" if self.zestaw_id else "/magazyn")
+        utils.przejdz(self._page, self.skad_otwarto or (f"/magazyn/opony/{nowy_id}" if self.zestaw_id else "/magazyn"))
         if glebokosc is not None and glebokosc < db.BIEZNIK_MINIMUM_PRAWNE:
             utils.pokaz_komunikat(
                 self._page,
@@ -943,7 +944,8 @@ class FormularzCzesciView(ft.View):
         self.e_jedn.on_select = lambda e: self._zmien_jednostke()
 
         self._stan_poczatkowy = self._migawka_formularza()
-        appbar = utils.zbuduj_pasek_z_powrotem(page, "Edycja pozycji" if czesc_id else "Nowa część / płyn", "/magazyn", on_save=self.zapisz, czy_zmieniono=self._czy_zmieniono)
+        self.powrot = utils.powrot_formularza(state, "/magazyn", "/magazyn")
+        appbar = utils.zbuduj_pasek_z_powrotem(page, "Edycja pozycji" if czesc_id else "Nowa część / płyn", self.powrot, on_save=self.zapisz, czy_zmieniono=self._czy_zmieniono)
 
         wiersz_ilosc = ft.Row([ft.Container(self.e_ilosc, expand=True), ft.Container(self.e_jedn, expand=True)], spacing=10)
 
@@ -960,7 +962,7 @@ class FormularzCzesciView(ft.View):
         k4 = utils.karta_formularza([self.pliki.kontrolka], "Pliki (paragon, zdjęcie części)", ft.Icons.ATTACH_FILE,
                                     domyslnie_otwarte=bool(self.pliki.pozycje))
 
-        elementy = [k1, k2, k3, k4, utils.przyciski_akcji(page, "Zapisz pozycję", self.zapisz, "/magazyn")]
+        elementy = [k1, k2, k3, k4, utils.przyciski_akcji(page, "Zapisz pozycję", self.zapisz, self.powrot)]
 
         super().__init__(
             route=f"/magazyn/czesci/edytuj/{czesc_id}" if czesc_id else "/magazyn/czesci/nowa",
@@ -1108,5 +1110,5 @@ class FormularzCzesciView(ft.View):
             self.pliki.zapisz_w(conn, czesc_id, self.state.auto_id)
 
         utils.wypchnij_w_tle(self._page, self.state.auto_id, "magazyn")
-        utils.przejdz(self._page, "/magazyn")
+        utils.przejdz(self._page, self.powrot)
         utils.pokaz_komunikat(self._page, "Zapisano pozycję magazynu!")

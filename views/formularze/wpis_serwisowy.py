@@ -38,7 +38,7 @@ class FormularzWpisView(ft.View):
                 if w:
                     nazwa = str(w[0])
                     czy_opony = bool(w[1])
-        self.trasa_powrotu = f"/historia/{self.z_id}" if self.z_id else "/"
+        self.trasa_powrotu = utils.powrot_formularza(state, f"/historia/{self.z_id}" if self.z_id else "/", "/historia")
         if self.pozycja:
             self.trasa_powrotu = "/do-zrobienia/wykonane" if self.pozycja["wykonane"] else "/do-zrobienia"
         elif self.szkic:

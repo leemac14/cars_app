@@ -781,7 +781,7 @@ class FormularzDoZrobieniaView(ft.View):
         self.state = state
         self.pozycja_id = pozycja_id
         self.zadanie_id = None
-        self.trasa_powrotu = "/do-zrobienia"
+        self.trasa_powrotu = utils.powrot_formularza(state, "/do-zrobienia", "/do-zrobienia")
 
         tyt_val, opis_val, priorytet_val = "", "", "Średni"
         koszt_val, termin_val, zadanie_val = "", "", ""

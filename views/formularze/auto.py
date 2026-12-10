@@ -289,7 +289,9 @@ class FormularzAutoView(ft.View):
         self.e_gwp = ft.TextField(label=f"Gwarancja — limit przebiegu ({utils.jednostka_dystansu()})", value=gwp_val, hint_text="np. 150000", keyboard_type=ft.KeyboardType.NUMBER, **utils.styl_pola(page=page))
 
         self._stan_poczatkowy = self._migawka_formularza()
-        appbar = utils.zbuduj_pasek_z_powrotem(page, "Edycja pojazdu" if auto_id else "Nowy pojazd", "/", on_save=self.zapisz, czy_zmieniono=self._czy_zmieniono)
+        # Nowe auto kończy się na swoim Kokpicie; edycja wraca tam, skąd ją otwarto.
+        self.powrot = utils.powrot_formularza(state, "/") if auto_id else "/"
+        appbar = utils.zbuduj_pasek_z_powrotem(page, "Edycja pojazdu" if auto_id else "Nowy pojazd", self.powrot, on_save=self.zapisz, czy_zmieniono=self._czy_zmieniono)
 
         wiersz_auto = ft.Row([ft.Container(self.e_marka, expand=True), ft.Container(self.e_model, expand=True)], spacing=10)
         def para_pol(nazwa, lewe, prawe):
@@ -393,7 +395,7 @@ class FormularzAutoView(ft.View):
         elementy = [k0, k1, kk, k2]
         if k2b is not None:
             elementy.append(k2b)
-        elementy += [k3, k7, k8, k5, k6, k4, utils.przyciski_akcji(page, "Zapisz pojazd", self.zapisz, "/")]
+        elementy += [k3, k7, k8, k5, k6, k4, utils.przyciski_akcji(page, "Zapisz pojazd", self.zapisz, self.powrot)]
         super().__init__(route=f"/auto/edytuj/{auto_id}" if auto_id else "/auto/nowy", padding=15, spacing=15, appbar=appbar, controls=elementy, scroll=ft.ScrollMode.AUTO)
 
     async def rozkoduj_vin(self, e):
@@ -669,7 +671,7 @@ class FormularzAutoView(ft.View):
 
             utils.wypchnij_w_tle(self._page, self.state.auto_id, "pojazd")
 
-            utils.przejdz(self._page, "/")
+            utils.przejdz(self._page, self.powrot)
             utils.pokaz_komunikat(self._page, "Zapisano pojazd!")
             self._zaproponuj_podzespoly_po_zmianie_napedu()
         except Exception as ex:

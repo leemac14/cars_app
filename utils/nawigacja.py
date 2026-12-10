@@ -1147,6 +1147,20 @@ def pilnuj_gestu_wstecz(widok):
     widok.on_confirm_pop = _przy_cofnieciu
 
 
+def jest_formularzem(widok):
+    """Formularz = ekran z wykrywaniem niezapisanych zmian (`_czy_zmieniono`), jak w `pilnuj_gestu_wstecz`."""
+    return callable(getattr(widok, "_czy_zmieniono", None))
+
+
+def powrot_formularza(state, domyslny=None, wlasny=None):
+    """Ekran, z którego otwarto formularz (`state.powrot_formularza` z routera) — tam wracają zapis,
+    „Anuluj”, strzałka i gest. Bez niego albo z własnej sekcji (`wlasny`, np. „/dolewki”) — `domyslny`."""
+    zrodlo = getattr(state, "powrot_formularza", None)
+    if not zrodlo or (wlasny and (zrodlo == wlasny or zrodlo.startswith(wlasny + "/"))):
+        return domyslny
+    return zrodlo
+
+
 __all__ = [
     "ekran_zakladki",
     "EKRANY",
@@ -1169,6 +1183,7 @@ __all__ = [
     "_zamknij_szuflade",
     "akcje_nawigacji",
     "ekrany_grupy",
+    "jest_formularzem",
     "kafel_skrotu",
     "karta_sekcji",
     "kolor_ekranu",
@@ -1178,6 +1193,7 @@ __all__ = [
     "pilnuj_gestu_wstecz",
     "pokaz_edytor_skrotow",
     "pokaz_nawigacje_awaryjna",
+    "powrot_formularza",
     "rozstaw_ekrany",
     "zanotuj_ekran_dla_trasy",
     "zbuduj_pasek_glowny",

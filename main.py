@@ -271,6 +271,9 @@ def main(page: ft.Page):
     # nie waliła w bazę UPDATE-em przy każdym przejściu między ekranami.
     ostatnia_pozycja_zapisana = {"auto_id": None, "zakladka": None}
 
+    # Formularz (adres) i ekran, z którego go otwarto — patrz _ekran_powrotu.
+    pamiec_powrotu = {"trasa": None, "powrot": None}
+
     # ---- EKSPORT / IMPORT (Z poziomu głównego modułu) ----
     # Archiwum kopii buduje db/kopie.py — jedno dla kopii ręcznej i automatycznej,
     # więc „Wczytaj kopię bazy” przyjmuje obie tak samo.
@@ -620,6 +623,16 @@ def main(page: ft.Page):
         utils.przejdz(page, page.route)
 
     # ---- SYSTEM ROUTINGU ----
+    def _ekran_powrotu(trasa):
+        """Trasa ekranu na wierzchu przed przebudową — tam wróci formularz otwarty pod `trasa`
+        (utils.powrot_formularza). Przebudowa formularza pod tym samym adresem zostawia zapamiętany
+        ekran; z innego formularza nie wraca się do niego (None — powrót formularza jak dotąd)."""
+        wierzch = page.views[-1] if page.views else None
+        if utils.jest_formularzem(wierzch):
+            return pamiec_powrotu["powrot"] if pamiec_powrotu["trasa"] == trasa else None
+        pamiec_powrotu["trasa"], pamiec_powrotu["powrot"] = trasa, getattr(wierzch, "route", None) or None
+        return pamiec_powrotu["powrot"]
+
     def trasa_zmieniona(e):
         db.zainicjuj_domyslne_auto(app_state)
 
@@ -686,6 +699,7 @@ def main(page: ft.Page):
             utils.pokaz_premium(page, "pojazd")
             return
 
+        app_state.powrot_formularza = _ekran_powrotu(trasa)
         page.views.clear()
         page.views.append(MainView(page, app_state, eksportuj_baze, importuj_baze, przelacz_tryb))
 
@@ -950,7 +964,8 @@ def main(page: ft.Page):
         elif segmenty[0] == "timeline":
             page.views.append(TimelineView(page, app_state))
         elif segmenty[0] == "szukaj":
-            page.views.append(SzukajView(page, app_state))
+            # /szukaj/wyniki — powrót z otwartego wyniku: ta sama fraza i wyniki (app_state.fraza_powrotu).
+            page.views.append(SzukajView(page, app_state, wyniki=segmenty[1:2] == ["wyniki"]))
         elif segmenty[0] == "do-zrobienia":
             # Z dziennika życia auta: wykonane zadanie otwiera podzakładkę Wykonane.
             if len(segmenty) >= 2 and segmenty[1] == "wykonane":
