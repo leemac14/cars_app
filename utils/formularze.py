@@ -261,6 +261,38 @@ def karta_formularza(zawartosc, tytul=None, ikona=None, domyslnie_otwarte=False,
     )
 
 
+def opis_interwalu_miesiecy(miesiace):
+    """Dopisek chipa podzespołu na start: „co 10 lat” czyta się lepiej niż „co 120 mies.”,
+    a to jedyne miejsce, w którym ten interwał widać przed zapisem."""
+    if not miesiace:
+        return ""
+    if miesiace % 12:
+        return f" · co {miesiace} mies."
+    lata = miesiace // 12
+    if lata == 1:
+        return " · co rok"
+    return f" · co {db.liczba_z_odmiana(lata, 'rok', 'lata', 'lat')}"
+
+
+def chip_podzespolu_startowego(nazwa, miesiace, wybrany, on_click):
+    """Chip listy podzespołów na start (formularz pojazdu, „Pierwsze auto”): ✓ zaznaczony,
+    + odrzucony; dotknięcie przełącza."""
+    return ft.Container(
+        on_click=on_click,
+        padding=ft.Padding(10, 6, 10, 6),
+        border_radius=RADIUS["pill"],
+        bgcolor=ft.Colors.with_opacity(
+            0.12 if wybrany else 0.05,
+            ft.Colors.PRIMARY if wybrany else ft.Colors.ON_SURFACE),
+        content=ft.Row([
+            ft.Icon(ft.Icons.CHECK if wybrany else ft.Icons.ADD, size=13,
+                    color=ft.Colors.PRIMARY if wybrany else ft.Colors.ON_SURFACE_VARIANT),
+            ft.Text(f"{nazwa}{opis_interwalu_miesiecy(miesiace)}", size=FS["caption"],
+                    color=ft.Colors.ON_SURFACE if wybrany else ft.Colors.ON_SURFACE_VARIANT),
+        ], spacing=4, tight=True),
+    )
+
+
 def przyciski_akcji(page: ft.Page, tekst_zapisu, on_zapisz, trasa_anuluj, ikona_zapisu=ft.Icons.CHECK):
     btn_zapisz = ft.Button(
         tekst_zapisu,
@@ -282,8 +314,10 @@ def przyciski_akcji(page: ft.Page, tekst_zapisu, on_zapisz, trasa_anuluj, ikona_
 
 
 __all__ = [
+    "chip_podzespolu_startowego",
     "karta_formularza",
     "na_cala_szerokosc",
+    "opis_interwalu_miesiecy",
     "pokaz_bledy_formularza",
     "pole_daty",
     "pole_wyboru",

@@ -91,15 +91,8 @@ class MainView(
         navbar = ft.SafeArea(content=pasek_dolny, avoid_intrusions_top=False) if state.auto_id else None
 
         if not self.state.auto_id:
-            self.elementy.append(
-                utils.ekran_braku_danych(
-                    ikona=ft.Icons.DIRECTIONS_CAR,
-                    tytul=f"Witaj w {db.NAZWA_APLIKACJI}!",
-                    opis="Nie masz jeszcze dodanego żadnego pojazdu. Dodaj swój pierwszy pojazd, aby rozpocząć zarządzanie.",
-                    tekst_przycisku="Dodaj pojazd",
-                    on_click=lambda e: utils.przejdz(self._page, "/auto/nowy")
-                )
-            )
+            # Pierwsze uruchomienie (N-17): trzy kroki do auta i drzwi do kopii, kodu i pliku z Fuelio.
+            self.elementy.append(utils.ekran_powitania(page, state, self.akcje_nawigacji))
         else:
             self.buduj_naglowek_auta()
             # Pasek roli tuż pod nagłówkiem pojazdu. Bez niego „dlaczego nie ma

@@ -113,11 +113,75 @@ def dekoduj_wmi_lokalnie(vin: str):
     return marka, region
 
 
+# FuelTypePrimary z NHTSA → typ paliwa aplikacji; wygrywa pierwszy pasujący fragment.
+_PALIWO_NHTSA = (
+    ("diesel", "Diesel"), ("electric", "Elektryczny"), ("hybrid", "Hybryda"),
+    ("natural gas", "LPG"), ("propane", "LPG"), ("liquefied petroleum", "LPG"),
+    ("gasoline", "Benzyna"), ("flexible fuel", "Benzyna"),
+)
+
+
+def _calkowita(tekst, mnoznik=1):
+    try:
+        return str(int(round(float(tekst) * mnoznik)))
+    except (TypeError, ValueError):
+        return None
+
+
+def odczytaj_vin(vin: str) -> dict:
+    """Marka i rok z WMI bez sieci, reszta z NHTSA, gdy odpowie (bonus — jej brak to nie
+    porażka). BLOKUJĄCA — tylko przez `asyncio.to_thread`. Klucze: marka, model, rok,
+    pojemnosc (cm³), moc (KM), paliwo, skrzynia (None = nie wiadomo), region, lokalnie, z_api."""
+    vin = (vin or "").strip().upper()
+    marka, region = dekoduj_wmi_lokalnie(vin)
+    rok = rok_produkcji_z_vin(vin)
+    wynik = {"marka": marka, "model": None, "rok": str(rok) if rok else None, "pojemnosc": None, "moc": None,
+             "paliwo": None, "skrzynia": None, "region": region, "lokalnie": bool(marka), "z_api": False}
+    try:
+        dane = pobierz_dane_vin(vin)
+    except Exception:
+        dane = {}
+    paliwo = (dane.get("FuelTypePrimary") or "").lower()
+    skrzynia = (dane.get("TransmissionStyle") or "").lower()
+    z_api = {
+        "marka": (dane.get("Make") or "").strip(),
+        "model": (dane.get("Model") or "").strip(),
+        "rok": (dane.get("ModelYear") or "").strip(),
+        "pojemnosc": _calkowita(dane.get("DisplacementCC")) or _calkowita(dane.get("DisplacementL"), 1000),
+        "moc": _calkowita(dane.get("EngineHP")),
+        "paliwo": next((typ for fragment, typ in _PALIWO_NHTSA if fragment in paliwo), None),
+        "skrzynia": ("Manualna" if "manual" in skrzynia
+                     else "Automatyczna" if "automatic" in skrzynia or "cvt" in skrzynia else None),
+    }
+    for klucz, wartosc in z_api.items():
+        if wartosc:
+            wynik[klucz] = wartosc
+            wynik["z_api"] = True
+    return wynik
+
+
+def komunikat_odczytu_vin(wynik) -> tuple[str, str]:
+    """(komunikat, klucz KOLOR_STATUS) dopasowany do tego, co faktycznie się udało."""
+    if wynik["lokalnie"] and wynik["z_api"]:
+        return "Rozkodowano VIN! Markę i rok rozpoznano lokalnie, resztę uzupełniono z bazy NHTSA.", "ok"
+    if wynik["lokalnie"]:
+        return ("Rozpoznano markę i rok produkcji lokalnie (baza WMI). Baza NHTSA nie miała dodatkowych "
+                "danych dla tego VIN-u (typowe dla aut spoza USA) — resztę uzupełnij ręcznie.", "warning")
+    if wynik["z_api"]:
+        return "Rozkodowano dane z numeru VIN! Sprawdź uzupełnione pola.", "ok"
+    if wynik["region"]:
+        return (f"Nie rozpoznano dokładnej marki, ale VIN wskazuje na region: {wynik['region']}. "
+                "Uzupełnij dane ręcznie.", "warning")
+    return "Nie udało się rozkodować VIN-u — sprawdź poprawność numeru albo uzupełnij dane ręcznie.", "error"
+
+
 __all__ = [
     "REGION_WMI",
     "WMI_PRODUCENCI",
     "_ISO3779_KOD_ROKU",
     "dekoduj_wmi_lokalnie",
+    "komunikat_odczytu_vin",
+    "odczytaj_vin",
     "pobierz_dane_vin",
     "rok_produkcji_z_vin",
 ]

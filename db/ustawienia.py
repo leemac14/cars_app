@@ -28,6 +28,7 @@ USTAWIENIA_INTERFEJSU = frozenset({
     "kalendarz_eksport",            # db.KLUCZ_EKSPORTU_KALENDARZA
     "premium_kupione",              # db.KLUCZ_PREMIUM
     "szuflada_zwiniete",
+    "co_dalej_pojazd",              # db.KLUCZ_CO_DALEJ
 })
 
 # Układ kokpitu: wspólny „kokpit_widgety” i per pojazd „kokpit_widgety_<id>”.

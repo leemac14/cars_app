@@ -8,7 +8,7 @@ import utils
 from date import na_iso
 from datetime import datetime
 
-from .vin import dekoduj_wmi_lokalnie, pobierz_dane_vin, rok_produkcji_z_vin
+from .vin import komunikat_odczytu_vin, odczytaj_vin
 
 
 class FormularzAutoView(ft.View):
@@ -319,21 +319,8 @@ class FormularzAutoView(ft.View):
         self.podpis_podzespolow = ft.Text("", size=utils.FS["caption"],
                                           color=ft.Colors.ON_SURFACE_VARIANT)
 
-        def opis_terminu(miesiace):
-            """„co 10 lat” czyta się lepiej niż „co 120 mies.”, a to jedyne
-            miejsce, w którym ten interwał widać przed zapisem."""
-            if not miesiace:
-                return ""
-            if miesiace % 12:
-                return f" · co {miesiace} mies."
-            lata = miesiace // 12
-            if lata == 1:
-                return " · co rok"
-            return f" · co {db.liczba_z_odmiana(lata, 'rok', 'lata', 'lat')}"
-
         def chip_podzespolu(nazwa, miesiace):
             klucz = db.klucz_nazwy(nazwa)
-            wybrany = klucz not in self.odrzucone_podzespoly
 
             def przelacz(e=None):
                 if klucz in self.odrzucone_podzespoly:
@@ -342,20 +329,7 @@ class FormularzAutoView(ft.View):
                     self.odrzucone_podzespoly.add(klucz)
                 na_zmiane_paliwa()
 
-            return ft.Container(
-                on_click=przelacz,
-                padding=ft.Padding(10, 6, 10, 6),
-                border_radius=utils.RADIUS["pill"],
-                bgcolor=ft.Colors.with_opacity(
-                    0.12 if wybrany else 0.05,
-                    ft.Colors.PRIMARY if wybrany else ft.Colors.ON_SURFACE),
-                content=ft.Row([
-                    ft.Icon(ft.Icons.CHECK if wybrany else ft.Icons.ADD, size=13,
-                            color=ft.Colors.PRIMARY if wybrany else ft.Colors.ON_SURFACE_VARIANT),
-                    ft.Text(f"{nazwa}{opis_terminu(miesiace)}", size=utils.FS["caption"],
-                            color=ft.Colors.ON_SURFACE if wybrany else ft.Colors.ON_SURFACE_VARIANT),
-                ], spacing=4, tight=True),
-            )
+            return utils.chip_podzespolu_startowego(nazwa, miesiace, klucz not in self.odrzucone_podzespoly, przelacz)
 
         def odswiez_podzespoly():
             """Sama przebudowa kontrolek — odrysowanie robi na_zmiane_paliwa()
@@ -436,113 +410,23 @@ class FormularzAutoView(ft.View):
         self.btn_dekoduj_vin.disabled = True
         self._page.update()
 
-        # --- KROK 1: rozpoznanie lokalne, offline, po samym WMI — działa dla
-        # każdego regionu świata, w tym modeli sprzedawanych tylko w Europie. ---
-        marka_lokalna, region = dekoduj_wmi_lokalnie(vin)
-        rok_lokalny = rok_produkcji_z_vin(vin)
-
-        if marka_lokalna:
-            self.e_marka.value = marka_lokalna
-        if rok_lokalny:
-            self.e_rok.value = str(rok_lokalny)
-
-        # --- KROK 2: próba wzbogacenia (model, silnik, moc, paliwo, skrzynia)
-        # przez darmowe API NHTSA — TRAKTOWANA JAKO BONUS. Jej brak/błąd nie
-        # jest już porażką całej operacji, bo krok 1 i tak dał markę i rok. ---
-        try:
-            dane = await asyncio.to_thread(pobierz_dane_vin, vin)
-        except Exception:
-            dane = {}
+        # Marka i rok z WMI (offline), reszta z NHTSA jako bonus — wspólne z „Pierwszym autem”.
+        wynik = await asyncio.to_thread(odczytaj_vin, vin)
 
         self.btn_dekoduj_vin.icon = ft.Icons.AUTO_AWESOME
         self.btn_dekoduj_vin.disabled = False
-
-        wzbogacono_api = False
-
-        marka_api = (dane.get("Make") or "").strip()
-        if marka_api:
-            self.e_marka.value = marka_api
-            wzbogacono_api = True
-
-        model = (dane.get("Model") or "").strip()
-        if model:
-            self.e_model.value = model
-            wzbogacono_api = True
-
-        rok_api = (dane.get("ModelYear") or "").strip()
-        if rok_api:
-            self.e_rok.value = rok_api
-            wzbogacono_api = True
-
-        poj_ccm = (dane.get("DisplacementCC") or "").strip()
-        poj_l = (dane.get("DisplacementL") or "").strip()
-        if poj_ccm:
-            try:
-                self.e_poj.value = str(int(round(float(poj_ccm))))
-                wzbogacono_api = True
-            except ValueError:
-                pass
-        elif poj_l:
-            try:
-                self.e_poj.value = str(int(round(float(poj_l) * 1000)))
-                wzbogacono_api = True
-            except ValueError:
-                pass
-
-        moc = (dane.get("EngineHP") or "").strip()
-        if moc:
-            try:
-                self.e_moc.value = str(int(round(float(moc))))
-                wzbogacono_api = True
-            except ValueError:
-                pass
-
-        paliwo = (dane.get("FuelTypePrimary") or "").lower()
-        mapa_paliwa = [
-            ("diesel", "Diesel"), ("electric", "Elektryczny"), ("hybrid", "Hybryda"),
-            ("natural gas", "LPG"), ("propane", "LPG"), ("liquefied petroleum", "LPG"),
-            ("gasoline", "Benzyna"), ("flexible fuel", "Benzyna"),
-        ]
-        for fragment, wartosc_pl in mapa_paliwa:
-            if fragment in paliwo:
-                self.e_pal.value = wartosc_pl
-                wzbogacono_api = True
-                break
-
-        skrzynia = (dane.get("TransmissionStyle") or "").lower()
-        if "manual" in skrzynia:
-            self.e_skrz.value = "Manualna"
-            wzbogacono_api = True
-        elif "automatic" in skrzynia or "cvt" in skrzynia:
-            self.e_skrz.value = "Automatyczna"
-            wzbogacono_api = True
-
+        paliwo_przed = self.e_pal.value
+        for pole, klucz in ((self.e_marka, "marka"), (self.e_model, "model"), (self.e_rok, "rok"),
+                            (self.e_poj, "pojemnosc"), (self.e_moc, "moc"), (self.e_pal, "paliwo"),
+                            (self.e_skrz, "skrzynia")):
+            if wynik[klucz]:
+                pole.value = wynik[klucz]
+        if self.e_pal.value != paliwo_przed:
+            self.e_pal.on_select(None)  # pola baterii i baku oraz lista podzespołów idą za napędem
         self._page.update()
 
-        # --- Komunikat końcowy dopasowany do tego, co faktycznie się udało ---
-        if marka_lokalna and wzbogacono_api:
-            utils.pokaz_komunikat(self._page, "Rozkodowano VIN! Markę i rok rozpoznano lokalnie, resztę uzupełniono z bazy NHTSA.")
-        elif marka_lokalna and not wzbogacono_api:
-            utils.pokaz_komunikat(
-                self._page,
-                "Rozpoznano markę i rok produkcji lokalnie (baza WMI). Baza NHTSA nie miała dodatkowych "
-                "danych dla tego VIN-u (typowe dla aut spoza USA) — resztę uzupełnij ręcznie.",
-                utils.KOLOR_STATUS["warning"]
-            )
-        elif wzbogacono_api:
-            utils.pokaz_komunikat(self._page, "Rozkodowano dane z numeru VIN! Sprawdź uzupełnione pola.")
-        elif region:
-            utils.pokaz_komunikat(
-                self._page,
-                f"Nie rozpoznano dokładnej marki, ale VIN wskazuje na region: {region}. Uzupełnij dane ręcznie.",
-                utils.KOLOR_STATUS["warning"]
-            )
-        else:
-            utils.pokaz_komunikat(
-                self._page,
-                "Nie udało się rozkodować VIN-u — sprawdź poprawność numeru albo uzupełnij dane ręcznie.",
-                utils.KOLOR_STATUS["error"]
-            )
+        komunikat, stan = komunikat_odczytu_vin(wynik)
+        utils.pokaz_komunikat(self._page, komunikat, utils.KOLOR_STATUS[stan])
 
     @staticmethod
     def _zasieg_do_pola(tekst_z_bazy):

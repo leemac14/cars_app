@@ -55,6 +55,8 @@ WYWOLANIA = {
     "historia_cen_czesci": lambda k: (k["id"]["auto_id"], "Filtr oleju"),
     "klucz_gwarancji": lambda k: ("2027-05-12", 180000),
     "klucz_wersji": lambda k: ("2026.10.5.2",),
+    # Karta „Co dalej” zaczęta dla tego auta — inaczej wynik to None i nic się nie sprawdza.
+    "kroki_co_dalej": lambda k: (db.zacznij_co_dalej(k["id"]["auto_id"]) or k["id"]["auto_id"],),
     # Prawdziwa kopia w folderze domyślnym (katalog testu) — inaczej lista
     # byłaby pusta i sprawdzałaby tylko to, że pusta lista jest listą.
     "lista_kopii": lambda k: (db.wykonaj_kopie(wymus=True)["folder"],),

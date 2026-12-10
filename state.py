@@ -32,6 +32,9 @@ class AppState:
         self.wykonanie_do_zrobienia = None
         # Fraza, z którą otworzy się wyszukiwarka (tag z wykresu tagów) — zużywana raz.
         self.fraza_wyszukiwania = None
+        # Plik innej aplikacji wybrany na powitaniu („Mam dane z Fuelio”): wypełnia „Pierwsze auto”,
+        # a import wczytuje go bez drugiego wyboru — zużywany raz (utils.odczytaj_plik_innej_aplikacji).
+        self.plik_importu = None
         self.wybrane_zadanie_nazwa = ""
         # „Widziane” w dzwonku jest w bazie per powiadomienie i pojazd
         # (db.powiadomienia), nie w stanie. Poniżej: pojazd, dla którego animacja liczb

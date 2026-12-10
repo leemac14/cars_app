@@ -55,6 +55,7 @@ from .wykresy_analizy import *
 from .nawigacja import *
 from .zaznaczanie import *
 from .dziennik_bledow import *
+from .pierwsze_kroki import *
 
 from . import (
     stale,
@@ -107,4 +108,5 @@ from . import (
     nawigacja,
     zaznaczanie,
     dziennik_bledow,
+    pierwsze_kroki,
 )

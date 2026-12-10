@@ -85,7 +85,8 @@ class WspoldzielenieView(ft.View):
         else:
             opis = ("Masz kod od kogoś innego? Wpisz go albo wklej link zaproszenia — na liście pojawi się "
                     "nowy pojazd ze wspólną historią. To, co będziesz mógł w nim zrobić, zależy od tego, "
-                    "który kod dostałeś.")
+                    "który kod dostałeś. Kod QR zeskanuj aparatem telefonu — link otworzy aplikację "
+                    "z wpisanym kodem.")
         return utils.karta_formularza([
             ft.Text(opis, size=12, color=ft.Colors.ON_SURFACE_VARIANT),
             ft.Row([
@@ -95,7 +96,9 @@ class WspoldzielenieView(ft.View):
             ], spacing=4, vertical_alignment=ft.CrossAxisAlignment.CENTER),
             ft.Button("Dołącz" if z_linku else "Dołącz po kodzie", icon=ft.Icons.LOGIN, on_click=self._dolacz,
                       bgcolor=ft.Colors.PRIMARY, color=ft.Colors.ON_PRIMARY),
-        ], "Dołącz do cudzego pojazdu", ft.Icons.LOGIN, domyslnie_otwarte=z_linku)
+        ], "Dołącz do cudzego pojazdu", ft.Icons.LOGIN,
+            # Pusty garaż („Mam kod zaproszenia” z powitania) — to jedyna karta na ekranie.
+            domyslnie_otwarte=z_linku or not self.state.auto_id)
 
     def _wiersz_opisu_roli(self, rola, ikona, opis):
         kolor = utils.KOLORY_ROL.get(rola, ft.Colors.PRIMARY)

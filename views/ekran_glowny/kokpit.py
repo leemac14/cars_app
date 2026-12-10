@@ -1740,6 +1740,11 @@ class MiksinKokpitu:
         if awaria:
             self.elementy.append(utils.baner_awarii(self._page, awaria))
 
+        # Auto z „Pierwszego auta” (N-17): co dalej, dopóki nie zrobione albo nie dostanie ×.
+        kroki = db.kroki_co_dalej(self.state.auto_id)
+        if kroki:
+            self.elementy.append(utils.karta_co_dalej(self._page, self.state, kroki, self.akcje_nawigacji))
+
         # Kopia zapasowa — tylko zaległa, czyli gdy kopia automatyczna się nie
         # udała albo jest wyłączona. Działająca nie zajmuje na kokpicie ani linijki.
         kopia = db.stan_kopii_zapasowej()

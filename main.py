@@ -49,6 +49,7 @@ from views.co_nowego_view import CoNowegoView
 from views.polityka_view import PolitykaView
 from views.licencje_view import LicencjeView
 from views.premium_view import PremiumView
+from views.pierwsze_auto_view import PierwszeAutoView
 from views.raty_view import RatyView
 from views.ewidencja_view import EwidencjaPrzebieguView
 from views.dokumenty_view import DokumentyView
@@ -679,8 +680,9 @@ def main(page: ft.Page):
             segmenty = []
 
         # Kłódka Premium (tylko wersja ze Sklepu Play): drugie własne auto zamiast formularza
-        # pokazuje ekran Premium. Wszystkie przyciski „Dodaj pojazd” idą przez ten adres.
-        if segmenty[:2] == ["auto", "nowy"] and not db.wolno_dodac_pojazd():
+        # pokazuje ekran Premium. Wszystkie przyciski „Dodaj pojazd” idą przez ten adres
+        # (i „Pierwsze auto” z powitania, gdyby trafiło tu przy aucie w garażu).
+        if segmenty[:2] in (["auto", "nowy"], ["auto", "pierwsze"]) and not db.wolno_dodac_pojazd():
             utils.pokaz_premium(page, "pojazd")
             return
 
@@ -691,6 +693,9 @@ def main(page: ft.Page):
             pass
         elif segmenty[0] == "auto" and len(segmenty) >= 2 and segmenty[1] == "nowy":
             page.views.append(FormularzAutoView(page, app_state, None))
+        elif segmenty[0] == "auto" and len(segmenty) >= 2 and segmenty[1] == "pierwsze":
+            # Trzy kroki z powitania pustego garażu (N-17); plik z „Mam dane z Fuelio” w app_state.
+            page.views.append(PierwszeAutoView(page, app_state))
         elif segmenty[0] == "auto" and len(segmenty) >= 3 and segmenty[1] == "edytuj":
             page.views.append(FormularzAutoView(page, app_state, utils.parsuj_int(segmenty[2], None)))
         elif segmenty[0] == "historia" and len(segmenty) >= 2:

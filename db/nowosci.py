@@ -28,6 +28,11 @@ from .ustawienia import (
 # `schemat` tylko przy wydaniach sprzed tego ekranu: NAJNIŻSZY schemat bazy, przy którym
 # telefon ma CAŁE wydanie. Nowym niepotrzebny.
 NOWOSCI = [
+    {"wersja": "2026.12.10", "pozycje": [
+        {"tytul": "Pierwsze auto w trzech krokach", "ikona": "ROCKET_LAUNCH", "ekran": "kokpit",
+         "opis": "Nowa osoba zaczyna od powitania: auto z numeru VIN, potem OC i przegląd, na koniec licznik. "
+                 "Obok są wejścia dla tych, którzy mają już kopię, kod zaproszenia albo dane z Fuelio."},
+    ]},
     {"wersja": "2026.12.9.3", "pozycje": [
         {"tytul": "Licencje", "ikona": "COPYRIGHT", "ekran": "ustawienia",
          "opis": "W Ustawieniach, w karcie „O aplikacji”, jest spis ikon i bibliotek open source, z których "

@@ -30,6 +30,7 @@ class ImportCSVView(ft.View):
         self.czesci = []
         self.dropdowny = {}
         self.gotowe = []
+        self._zbudowany = False  # do końca __init__ bez page.update() (plik z powitania)
 
         appbar = utils.zbuduj_pasek_z_powrotem(page, "Import z pliku CSV", "/", ikona=ft.Icons.FILE_DOWNLOAD)
 
@@ -154,6 +155,17 @@ class ImportCSVView(ft.View):
             controls=[k1, k2, k3, self.btn_importuj, utils.dol_bezpieczny(30)],
             scroll=ft.ScrollMode.AUTO
         )
+
+        # Plik z „Mam dane z Fuelio” na powitaniu — już wybrany, więc wczytany od razu (raz).
+        plik = getattr(state, "plik_importu", None)
+        if plik:
+            state.plik_importu = None
+            self._po_wczytaniu(plik["nazwa"], plik["wiersze"])
+        self._zbudowany = True
+
+    def _odswiez(self):
+        if self._zbudowany:
+            self._page.update()
 
     async def _wybierz_plik(self):
         try:
@@ -346,7 +358,7 @@ class ImportCSVView(ft.View):
         self.e_pojazd.value = (self.rozbior or {}).get("pojazd")
         self.e_pojazd.visible = len(pojazdy) > 1
         self._odswiez_opis_pliku()
-        self._page.update()
+        self._odswiez()
 
     def _dropdowny_czesci(self, czesc):
         konfig = db.TYPY_IMPORTU[czesc["typ"]]
@@ -433,7 +445,7 @@ class ImportCSVView(ft.View):
         utils.ustaw_tekst_przycisku(
             self.btn_importuj,
             f"Importuj {db.liczba_z_odmiana(len(self.gotowe), 'wpis', 'wpisy', 'wpisów')}" if self.gotowe else "Importuj")
-        self._page.update()
+        self._odswiez()
 
     def _podglad_arkusza(self, czesc):
         raport = czesc["raport"]

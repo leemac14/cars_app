@@ -1,6 +1,6 @@
 """Warstwa danych: SQLite, logika domenowa, eksport i import. Moduły ułożone od najmniej
 zależnych (`stale`, `pamiec`, `polaczenie`) do najbardziej (`migracje`, za nią
-`manifest_kopii` i `plik_pojazdu`); całość re-eksportowana tutaj, więc działa `db.cokolwiek(...)`."""
+`manifest_kopii`, `plik_pojazdu` i `pierwsze_kroki`); całość re-eksportowana tutaj, więc działa `db.cokolwiek(...)`."""
 
 # Ten plik istnieje po to, żeby scalić moduły pakietu w jedną przestrzeń nazw —
 # gwiazdki i „nieużywane” importy są tu zamierzone.
@@ -66,6 +66,7 @@ from .presety_importu import *
 from .migracje import *
 from .manifest_kopii import *
 from .plik_pojazdu import *
+from .pierwsze_kroki import *
 
 from . import (
     stale,
@@ -127,6 +128,7 @@ from . import (
     migracje,
     manifest_kopii,
     plik_pojazdu,
+    pierwsze_kroki,
 )
 
 # Widok eksportu pyta wprost `db.FPDF is not None`, żeby wiedzieć, czy

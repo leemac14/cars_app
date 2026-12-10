@@ -11,7 +11,8 @@ claude/presety-importu.md."""
 from collections import Counter
 from datetime import date
 
-from .pomocnicze import _parsuj_liczbe_csv, liczba_z_odmiana
+from .stale import KM_W_MILI
+from .pomocnicze import _parsuj_liczbe_csv, liczba_na_tekst, liczba_z_odmiana
 from .import_csv import (
     TYPY_IMPORTU,
     _bez_ogonkow,
@@ -819,10 +820,86 @@ def rozbierz_plik_importu(aplikacja, wiersze, pojazd=None) -> dict:
     return wynik
 
 
+# ==================== AUTO Z PLIKU ====================
+# „Mam dane z Fuelio” na powitaniu (N-17): pierwsze auto powstaje z opisu w pliku, zanim
+# import dopisze do niego wpisy. Marki i modelu nie ma tylko w nazwie — rozdziela ją ekran.
+
+POLA_POJAZDU_Z_PLIKU = ("nazwa", "marka", "model", "rok", "vin", "nr_rej", "typ_paliwa",
+                        "pojemnosc_baku", "pojemnosc_baterii", "przebieg_km")
+
+
+def _paliwo_fuelio(*rodzaje_zbiornikow):
+    """Typ paliwa aplikacji z rodzajów zbiorników Fuelio (setki kodów jak w `_fuelio_tankowania`)."""
+    setki = {kod // 100 for kod in rodzaje_zbiornikow if kod}
+    if 6 in setki:
+        return "Elektryczny" if setki == {6} else "Hybryda plug-in"
+    for setka, typ in ((4, "LPG"), (2, "Diesel")):
+        if setka in setki:
+            return typ
+    return "Benzyna" if setki & {1, 3, 7} else None
+
+
+def _tekst_pojemnosci(tekst, mnoznik=1.0):
+    liczba = _parsuj_liczbe_csv(tekst)
+    if not liczba or liczba <= 0:
+        return None
+    liczba *= mnoznik
+    return liczba_na_tekst(liczba, 0 if round(liczba, 1).is_integer() else 1)
+
+
+def _pojazd_fuelio(wiersze, wynik):
+    _, naglowki, dane, _ = _sekcje(wiersze, _znacznik_krzyzykowy).get("vehicle", _PUSTA_SEKCJA)
+    if not dane:
+        return
+    auto = dict(zip((_normalizuj_naglowek(n) for n in naglowki), dane[0]))
+    rok = _liczba_calkowita(auto.get("year"))
+    wynik.update(marka=auto.get("make", "").strip() or None, model=auto.get("model", "").strip() or None,
+                 rok=rok if rok and rok > 1900 else None, vin=auto.get("vin", "").strip().upper() or None,
+                 nr_rej=auto.get("plate", "").strip().upper() or None)
+    typ1, typ2 = _liczba_calkowita(auto.get("tank1type")), _liczba_calkowita(auto.get("tank2type"))
+    wynik["typ_paliwa"] = _paliwo_fuelio(typ1, typ2)
+    galony = {"1": LITRY_W_GALONIE_US, "2": LITRY_W_GALONIE_UK}
+    for typ, pojemnosc, jednostka in ((typ1, "tank1capacity", "fuelunit"), (typ2, "tank2capacity", "fuelunittank2")):
+        if not typ:
+            continue
+        if 600 <= typ < 700:
+            wynik["pojemnosc_baterii"] = wynik["pojemnosc_baterii"] or _tekst_pojemnosci(auto.get(pojemnosc))
+        else:
+            mnoznik = galony.get(str(auto.get(jednostka, "0")).strip(), 1.0)
+            wynik["pojemnosc_baku"] = wynik["pojemnosc_baku"] or _tekst_pojemnosci(auto.get(pojemnosc), mnoznik)
+
+
+def pojazd_z_pliku_importu(aplikacja, wiersze, pojazd=None) -> dict:
+    """Auto opisane w pliku innej aplikacji: `POLA_POJAZDU_Z_PLIKU`, brak = None. Pełny opis
+    (marka, model, rok, VIN, tablica, paliwo, bak) daje tylko Fuelio, reszta — nazwę;
+    `przebieg_km` to najwyższy licznik z wpisów wybranego auta."""
+    wynik = dict.fromkeys(POLA_POJAZDU_Z_PLIKU)
+    if aplikacja not in PRESETY_IMPORTU:
+        return wynik
+    rozbior = rozbierz_plik_importu(aplikacja, wiersze, pojazd)
+    wynik["nazwa"] = (rozbior.get("nazwa_pojazdu") or "").strip() or None
+    if aplikacja == "fuelio":
+        _pojazd_fuelio(wiersze, wynik)
+
+    liczniki = []
+    for czesc in rozbior["czesci"]:
+        idx = czesc["mapowanie"].get("przebieg")
+        if idx is None:
+            continue
+        dziesietny = _konwencja(czesc["wiersze"], idx)
+        liczniki += [x for x in (_liczba_csv(_w(w, idx), dziesietny) for w in czesc["wiersze"]) if x and x > 0]
+    if liczniki:
+        mnoznik = KM_W_MILI if rozbior.get("jednostka") == "mi" else 1.0
+        wynik["przebieg_km"] = int(round(max(liczniki) * mnoznik))
+    return wynik
+
+
 __all__ = [
     "LITRY_W_GALONIE_UK",
     "LITRY_W_GALONIE_US",
+    "POLA_POJAZDU_Z_PLIKU",
     "PRESETY_IMPORTU",
+    "pojazd_z_pliku_importu",
     "rozbierz_plik_importu",
     "rozpoznaj_aplikacje",
 ]
