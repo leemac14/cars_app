@@ -171,14 +171,14 @@ def test_paski_maja_opis_ktory_flet_wysle(baza):
 
 def test_strona_testowa_odrzuca_to_co_flet(baza):
     """Atrapa nie może być łatwiejsza od oryginału: tekst w polu liczbowym i złamana
-    reguła pola wywalają wysyłkę tak jak w aplikacji."""
+    reguła pola wywalają wysyłkę tak jak w aplikacji (Flet 1.1: `semantics_value` jest tekstem)."""
     strona = pomoce.zbuduj_strone()
-    tor = ft.ProgressBar(value=0.5, semantics_value="za 16 dni")
+    tor = ft.ProgressBar(value=0.5, bar_height="gruby")
     strona.page.views.append(ft.View(route="/", controls=[ft.Column([tor])]))
-    with pytest.raises(ValueError, match="semantics_value"):
+    with pytest.raises(ValueError, match="bar_height"):
         strona.page.update()
     pomoce.BLEDY_WYSYLKI.clear()
-    assert pomoce.bledy_kontrolek(ft.ProgressRing(semantics_value="85/100")) != []
+    assert pomoce.bledy_kontrolek(ft.ProgressBar(value=-0.5)) != []
     assert pomoce.bledy_kontrolek(ft.ProgressRing(value=0.85, semantics_label="Kondycja")) == []
 
 

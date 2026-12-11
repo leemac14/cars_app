@@ -55,6 +55,7 @@ from .nawigacja import *
 from .odliczania import *
 from .os_przyszlosci import *
 from .kalendarz import *
+from .plan_powiadomien import *
 from .flota import *
 from .kokpit import *
 from .wyszukiwanie import *
@@ -117,6 +118,7 @@ from . import (
     odliczania,
     os_przyszlosci,
     kalendarz,
+    plan_powiadomien,
     flota,
     kokpit,
     wyszukiwanie,

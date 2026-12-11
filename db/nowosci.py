@@ -28,6 +28,14 @@ from .ustawienia import (
 # `schemat` tylko przy wydaniach sprzed tego ekranu: NAJNIŻSZY schemat bazy, przy którym
 # telefon ma CAŁE wydanie. Nowym niepotrzebny.
 NOWOSCI = [
+    {"wersja": "2026.12.11", "pozycje": [
+        {"tytul": "Przypomnienia na telefonie", "ikona": "NOTIFICATIONS_ACTIVE", "ekran": "ustawienia",
+         "opis": "OC, przegląd, wymiany, płatności i przypomnienia z dzwonka przychodzą jako powiadomienia — także "
+                 "przy zamkniętej aplikacji: na progu, dzień przed i rano w dniu terminu, a po terminie co 3 dni."},
+        {"tytul": "Godzina i rodzaje przypomnień", "ikona": "SCHEDULE", "ekran": "ustawienia",
+         "opis": "W Ustawieniach wybierzesz godzinę i to, o czym przypominać, a próbnym powiadomieniem sprawdzisz "
+                 "telefon. Dotknięcie przypomnienia otwiera dzwonek właściwego auta."},
+    ]},
     {"wersja": "2026.12.10.3", "pozycje": [
         {"tytul": "Duplikat tankowania z dzisiejszą datą", "ikona": "CONTENT_COPY", "ekran": "paliwo",
          "opis": "„Duplikuj” bierze stację, paliwo i ilość, ale datę ustawia na dziś, a stan licznika zostawia "

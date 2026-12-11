@@ -26,7 +26,7 @@ WLASNE = {"flet-platnosci"}
 ZASTEPCZE = {"flet": "flet-charts", "postgrest": "supabase", "realtime": "supabase", "storage3": "supabase",
              "supabase-auth": "supabase", "supabase-functions": "supabase"}
 OPISY = {"flet": "Interfejs aplikacji", "flet-ads": "Reklamy", "flet-camera": "Aparat",
-         "flet-charts": "Wykresy", "pillow": "Zdjęcia i paragony", "fpdf2": "Raporty PDF",
+         "flet-charts": "Wykresy", "flet-notifications": "Powiadomienia", "pillow": "Zdjęcia i paragony", "fpdf2": "Raporty PDF",
          "supabase": "Synchronizacja w chmurze"}
 NAZWY = {"pillow": "Pillow"}
 NAZWY_LICENCJI = {"MIT License": "MIT", "Apache-2.0": "Apache 2.0", "Apache Software License": "Apache 2.0",

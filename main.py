@@ -1072,14 +1072,30 @@ def main(page: ft.Page):
     # nasza idzie po niej.
     obsluga_stanu_aplikacji = getattr(page, "on_app_lifecycle_state_change", None)
 
+    # Powiadomienia na telefonie: powrót z tła (zmiany z synchronizacji) i wyjście z aplikacji
+    # (zmiany z tej wizyty) — ten sam plan nie idzie do telefonu drugi raz.
+    async def _powiadomienia_po_powrocie():
+        await utils.powiadomienia_w_tle(page, app_state)
+
+    async def _powiadomienia_przy_wyjsciu():
+        await utils.powiadomienia_w_tle(page, app_state, zapytaj=False)
+
     def _po_zmianie_stanu_aplikacji(e):
         if callable(obsluga_stanu_aplikacji):
             obsluga_stanu_aplikacji(e)
+        stan = str(getattr(e, "state", "")).upper()
         try:
-            if str(getattr(e, "state", "")).upper().endswith("RESUME"):
+            if stan.endswith("RESUME"):
                 page.run_task(_kopia_w_tle)
         except Exception:
             log.polkniety("kopia zapasowa po powrocie z tła")
+        try:
+            if stan.endswith("RESUME"):
+                page.run_task(_powiadomienia_po_powrocie)
+            elif stan.endswith("PAUSE"):
+                page.run_task(_powiadomienia_przy_wyjsciu)
+        except Exception:
+            log.polkniety("powiadomienia przy zmianie stanu aplikacji")
 
     try:
         page.on_app_lifecycle_state_change = _po_zmianie_stanu_aplikacji
@@ -1113,6 +1129,15 @@ def main(page: ft.Page):
         except Exception:
             log.polkniety("przygotowanie reklam przy starcie")
     page.run_task(_premium_i_reklamy)
+
+    # Powiadomienia na telefonie: usługa w kontekście strony (dotknięcie, które otworzyło aplikację,
+    # przychodzi, gdy usługa wstanie), plan po pierwszym ekranie — przy starcie zawsze, bo
+    # „Wymuś zatrzymanie” kasuje zaplanowane alarmy aplikacji.
+    utils.przygotuj_powiadomienia(page, app_state)
+
+    async def _powiadomienia_po_starcie():
+        await utils.powiadomienia_w_tle(page, app_state, wymus=True)
+    page.run_task(_powiadomienia_po_starcie)
 
     log.zapisz(f"=== Start gotowy: {log.podsumowanie_pomiarow()} ===")
 

@@ -1,7 +1,8 @@
-flet==1.0.4
-flet-charts==1.0.4
-flet-camera==1.0.4
-flet-ads==1.0.4
+flet==1.1.4
+flet-charts==1.1.4
+flet-camera==1.1.4
+flet-ads==1.1.4
+flet-notifications==1.1.4
 Pillow
 fpdf2
 supabase

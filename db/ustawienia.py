@@ -29,6 +29,9 @@ USTAWIENIA_INTERFEJSU = frozenset({
     "premium_kupione",              # db.KLUCZ_PREMIUM
     "szuflada_zwiniete",
     "co_dalej_pojazd",              # db.KLUCZ_CO_DALEJ
+    "powiadomienia_telefonu_kotwice",   # db.KLUCZ_KOTWIC_POWIADOMIEN
+    "powiadomienia_telefonu_podpis",    # db.KLUCZ_PODPISU_POWIADOMIEN
+    "powiadomienia_telefonu_zapytano",  # db.KLUCZ_ZGODY_POWIADOMIEN
 })
 
 # Układ kokpitu: wspólny „kokpit_widgety” i per pojazd „kokpit_widgety_<id>”.
@@ -601,6 +604,60 @@ def zapisz_eksport_kalendarza(stan):
     zapisz_ustawienie(KLUCZ_EKSPORTU_KALENDARZA, json.dumps(stan, ensure_ascii=False, sort_keys=True))
 
 
+# Powiadomienia na telefonie (db/plan_powiadomien.py) — ustawienia URZĄDZENIA: kopia z innego
+# telefonu ich nie nadpisze (przedrostek odkładany w db/kopie.py).
+PRZEDROSTEK_USTAWIEN_POWIADOMIEN = "powiadomienia_telefonu_"
+KLUCZ_POWIADOMIEN_TELEFONU = "powiadomienia_telefonu_wlaczone"
+KLUCZ_GODZINY_POWIADOMIEN = "powiadomienia_telefonu_godzina"
+KLUCZ_RODZAJOW_POWIADOMIEN = "powiadomienia_telefonu_rodzaje"
+GODZINY_POWIADOMIEN = tuple(range(6, 23))
+GODZINA_POWIADOMIEN_DOMYSLNA = 9
+# (klucz, etykieta, co obejmuje) — kolejność jak w Ustawieniach.
+RODZAJE_POWIADOMIEN_TELEFONU = (
+    ("dokumenty", "Dokumenty i gwarancje", "OC, przegląd, AC, inne dokumenty, gwarancje"),
+    ("serwis", "Serwis i opony", "wymiany wg przebiegu i czasu, zmiana opon, bieżnik, magazyn"),
+    ("platnosci", "Płatności i zadania", "wpisy cykliczne, raty, „Do zrobienia” z terminem"),
+    ("dane", "Przypomnienia o danych", "stan licznika, kopia zapasowa, paragony do wpisania"),
+)
+
+
+def czy_powiadomienia_telefonu() -> bool:
+    return (pobierz_ustawienie(KLUCZ_POWIADOMIEN_TELEFONU, "1") or "1") == "1"
+
+
+def zapisz_powiadomienia_telefonu(wlaczone):
+    zapisz_ustawienie(KLUCZ_POWIADOMIEN_TELEFONU, "1" if wlaczone else "0")
+
+
+def pobierz_godzine_powiadomien() -> int:
+    zapisane = str(pobierz_ustawienie(KLUCZ_GODZINY_POWIADOMIEN, "") or "").strip()
+    godzina = int(zapisane) if zapisane.isdigit() else GODZINA_POWIADOMIEN_DOMYSLNA
+    return godzina if godzina in GODZINY_POWIADOMIEN else GODZINA_POWIADOMIEN_DOMYSLNA
+
+
+def zapisz_godzine_powiadomien(godzina):
+    try:
+        godzina = int(godzina)
+    except (TypeError, ValueError):
+        godzina = GODZINA_POWIADOMIEN_DOMYSLNA
+    zapisz_ustawienie(KLUCZ_GODZINY_POWIADOMIEN, str(godzina if godzina in GODZINY_POWIADOMIEN
+                                                     else GODZINA_POWIADOMIEN_DOMYSLNA))
+
+
+def pobierz_rodzaje_powiadomien() -> set[str]:
+    """Włączone rodzaje (klucze z RODZAJE_POWIADOMIEN_TELEFONU); nieruszone — wszystkie."""
+    znane = [k for k, _, _ in RODZAJE_POWIADOMIEN_TELEFONU]
+    zapisane = pobierz_ustawienie(KLUCZ_RODZAJOW_POWIADOMIEN)
+    if zapisane is None:
+        return set(znane)
+    return {k for k in str(zapisane).split(",") if k in znane}
+
+
+def zapisz_rodzaje_powiadomien(rodzaje):
+    zapisz_ustawienie(KLUCZ_RODZAJOW_POWIADOMIEN,
+                      ",".join(k for k, _, _ in RODZAJE_POWIADOMIEN_TELEFONU if k in set(rodzaje or ())))
+
+
 # ============================================================================
 # EWIDENCJA PRZEBIEGU — tryb, stawka kilometrówki, dane do raportu
 # ============================================================================
@@ -794,6 +851,19 @@ __all__ = [
     "KLUCZ_ZNACZNIKA_KALENDARZA",
     "pobierz_eksport_kalendarza",
     "zapisz_eksport_kalendarza",
+    "PRZEDROSTEK_USTAWIEN_POWIADOMIEN",
+    "KLUCZ_POWIADOMIEN_TELEFONU",
+    "KLUCZ_GODZINY_POWIADOMIEN",
+    "KLUCZ_RODZAJOW_POWIADOMIEN",
+    "GODZINY_POWIADOMIEN",
+    "GODZINA_POWIADOMIEN_DOMYSLNA",
+    "RODZAJE_POWIADOMIEN_TELEFONU",
+    "czy_powiadomienia_telefonu",
+    "zapisz_powiadomienia_telefonu",
+    "pobierz_godzine_powiadomien",
+    "zapisz_godzine_powiadomien",
+    "pobierz_rodzaje_powiadomien",
+    "zapisz_rodzaje_powiadomien",
     "_klucz_kokpitu",
     "_klucz_ewidencji",
     "KLUCZE_DANYCH_OSOBY",

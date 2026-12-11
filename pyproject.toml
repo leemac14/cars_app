@@ -6,12 +6,13 @@
 # requirements.txt pomija — zgodności obu pilnuje tests/test_premium.py. Sekcja świadomie
 # bez `name`: nazwę pod ikoną ustawia `product`, a identyfikator jest w [tool.flet.android].
 [project]
-version = "2026.12.10.3"
+version = "2026.12.11"
 dependencies = [
-    "flet==1.0.4",
-    "flet-charts==1.0.4",
-    "flet-camera==1.0.4",
-    "flet-ads==1.0.4",
+    "flet==1.1.4",
+    "flet-charts==1.1.4",
+    "flet-camera==1.1.4",
+    "flet-ads==1.1.4",
+    "flet-notifications==1.1.4",
     "flet-platnosci",
     "Pillow",
     "fpdf2",
@@ -28,7 +29,7 @@ artifact = "LEEMAC_APP"
 # numerem. Liczony z wersji: RRRRMMDD i dwie cyfry na kolejne wydanie dnia (2026.12.8 →
 # 2026120800, 2026.12.8.2 → 2026120802). Każde wydanie zmienia go razem z `version` —
 # pilnuje tests/test_sklep_play.py.
-build_number = 2026121003
+build_number = 2026121100
 # Logo: assets/icon.png (ikona i ekran powitalny w jasnym motywie), assets/splash_dark.png
 # (białe koło z autem w ciemnym — czarny dach na ciemnym tle by zniknął).
 
@@ -58,6 +59,8 @@ exclude = [
     "zbuduj_do_sklepu.py",
     # Źródła rozszerzenia płatności — do paczki jedzie zainstalowany pakiet (dev_packages niżej).
     "rozszerzenia",
+    # Zasoby Androida (ikona powiadomień) — trafiają do projektu Androida przez res_dir, nie do paczki.
+    "android_res",
 ]
 
 [tool.flet.dev_packages]
@@ -71,6 +74,9 @@ flet-platnosci = "rozszerzenia/flet_platnosci"
 # Nie zmieniać, także przy zmianie nazwy aplikacji czy folderu. Dotyczy APK z
 # `flet build apk` (WhatsApp); wersja ze Sklepu Play ma własny — [tool.sklep_play].
 bundle_id = "com.flet.cars_app"
+# Własne zasoby Androida, ułożone jak katalog `res`: mała ikona powiadomień (biała sylwetka auta z
+# logo, utils/powiadomienia_telefonu.py — IKONA_POWIADOMIEN). Flet 1.1+ kopiuje je do buildu.
+res_dir = "android_res"
 
 # Bez tego Flet buduje jeden „gruby" APK z TRZEMA architekturami naraz — czyli
 # trzy komplety bibliotek natywnych (cryptography, pydantic_core, Pillow,

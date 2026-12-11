@@ -15,6 +15,6 @@ dependencies:
   flet: any
 
   # Biblioteka Google Play Billing 8+ (wymagana przez Sklep Play od 2026 r.) jest od
-  # in_app_purchase_android 0.5.0; obie wersje wymagają Fluttera 3.44, czyli tego z buildu.
+  # in_app_purchase_android 0.5.0; obie wymagają Fluttera 3.44+ (Flet 1.1.4 buduje na 3.47.9).
   in_app_purchase: ^3.2.0
   in_app_purchase_android: ^0.5.0

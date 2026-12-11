@@ -137,6 +137,9 @@ def zbuduj_motyw(kolor_seed, oled=False):
     tla = POWIERZCHNIE_OLED if oled else {}
     return ft.Theme(
         color_scheme_seed=kolor_seed,
+        # Od Fleta 1.1 tła są domyślnie neutralne (biel, prawie czerń); TONAL zostawia je
+        # podbarwione kolorem pojazdu, jak w 1.0.
+        surfaces=ft.ThemeSurfaces.TONAL,
         color_scheme=ft.ColorScheme(**POWIERZCHNIE_OLED) if oled else None,
         scaffold_bgcolor=tla.get("surface"),
         card_bgcolor=tla.get("surface"),

@@ -514,7 +514,8 @@ class UstawieniaView(ft.View):
         )
 
         k_kopia, kopia_wymaga_uwagi = self._karta_kopii()
-        karty = [k for k in (k1, k2, k3, k_kokpit, k_kopia, k_kosz, k_zdrowie, k_log, self._karta_o_aplikacji())
+        karty = [k for k in (k1, k2, self._karta_powiadomien_telefonu(), k3, k_kokpit, k_kopia, k_kosz, k_zdrowie,
+                             k_log, self._karta_o_aplikacji())
                  if k is not None]
         if kopia_wymaga_uwagi:
             # Baner zaległej kopii na kokpicie prowadzi tutaj — karta z problemem
@@ -633,6 +634,115 @@ class UstawieniaView(ft.View):
             ], spacing=0, tight=True, expand=True),
             ft.FilledTonalButton("Zmień", icon=ft.Icons.TUNE, on_click=zmien),
         ], spacing=utils.SPACING["sm"], vertical_alignment=ft.CrossAxisAlignment.CENTER)]
+
+    # ================= POWIADOMIENIA NA TELEFONIE =================
+
+    def _karta_powiadomien_telefonu(self):
+        """Powiadomienia na telefonie (utils/powiadomienia_telefonu.py): włącznik, zgoda telefonu,
+        godzina, rodzaje i próbne powiadomienie. Zapis od razu (bez „Zapisz ustawienia”), plan idzie
+        do telefonu w tle."""
+        tytul, ikona = "Powiadomienia na telefonie", ft.Icons.NOTIFICATIONS_OUTLINED
+        if not utils.powiadomienia_dostepne(self._page):
+            return utils.karta_formularza([ft.Text(
+                "Przypomnienia o terminach przychodzą na telefonie z Androidem — tam je włączysz i ustawisz.",
+                size=11, italic=True, color=ft.Colors.ON_SURFACE_VARIANT
+            )], tytul, ikona, domyslnie_otwarte=False, page=self._page)
+
+        self.e_powiadomienia = ft.Switch(
+            label="Przypominaj o terminach", value=db.czy_powiadomienia_telefonu(),
+            on_change=self._przelacz_powiadomienia,
+        )
+        self.ikona_zgody = ft.Icon(ft.Icons.NOTIFICATIONS_OUTLINED, size=18, color=ft.Colors.ON_SURFACE_VARIANT)
+        self.opis_zgody = utils.podpis("Sprawdzam, czy telefon pokazuje powiadomienia aplikacji…", max_lines=2)
+        self.btn_zgody = ft.TextButton("Zezwól", icon=ft.Icons.NOTIFICATIONS_ACTIVE, visible=False,
+                                       on_click=self._zezwol_na_powiadomienia)
+        self.wiersz_zgody = ft.Row([self.ikona_zgody, ft.Column([self.opis_zgody], expand=True), self.btn_zgody],
+                                   spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER)
+        self.e_godzina_powiadomien = ft.Dropdown(
+            label="Godzina przypomnień",
+            options=[ft.DropdownOption(key=str(g), text=f"{g}:00") for g in db.GODZINY_POWIADOMIEN],
+            value=str(db.pobierz_godzine_powiadomien()),
+            on_select=self._zmien_powiadomienia,
+            **utils.styl_dropdown()
+        )
+        wlaczone = db.pobierz_rodzaje_powiadomien()
+        self.e_rodzaje_powiadomien = {
+            klucz: ft.Checkbox(label=f"{etykieta} — {opis}", value=klucz in wlaczone,
+                               on_change=self._zmien_powiadomienia)
+            for klucz, etykieta, opis in db.RODZAJE_POWIADOMIEN_TELEFONU
+        }
+        self._page.run_task(self._odswiez_zgode)
+
+        zawartosc = [
+            self.e_powiadomienia,
+            self.wiersz_zgody,
+            self.e_godzina_powiadomien,
+            ft.Text(
+                "Termin przypomina na progu z „Progów powiadomień”, dzień przed i rano w dniu terminu, a po "
+                "terminie co 3 dni przez miesiąc. Wymiany liczone kilometrami dostają datę z prognozy średniej "
+                "jazdy. Odłożone w dzwonku milczą do końca drzemki, a dotknięcie powiadomienia otwiera dzwonek "
+                "jego auta.",
+                size=11, italic=True, color=ft.Colors.ON_SURFACE_VARIANT
+            ),
+            ft.Divider(height=1),
+            utils.etykieta("O czym przypominać"),
+        ] + [utils.pole_wyboru(self.e_rodzaje_powiadomien[k]) for k, _, _ in db.RODZAJE_POWIADOMIEN_TELEFONU] + [
+            ft.Divider(height=1),
+            ft.FilledTonalButton("Wyślij próbne powiadomienie", icon=ft.Icons.NOTIFICATIONS_ACTIVE,
+                                 on_click=self._probne_powiadomienie),
+        ]
+        return utils.karta_formularza(zawartosc, tytul, ikona, domyslnie_otwarte=True, page=self._page)
+
+    async def _odswiez_zgode(self):
+        zgoda = await utils.stan_zgody(self._page)
+        if zgoda is None:
+            opis, ikona, kolor = ("Nie udało się sprawdzić, czy telefon pokazuje powiadomienia.",
+                                  ft.Icons.NOTIFICATIONS_OUTLINED, ft.Colors.ON_SURFACE_VARIANT)
+        elif zgoda:
+            opis, ikona, kolor = ("Telefon pokazuje powiadomienia aplikacji.",
+                                  ft.Icons.NOTIFICATIONS_ACTIVE, utils.KOLOR_STATUS["ok"])
+        else:
+            opis, ikona, kolor = ("Telefon nie pokazuje powiadomień aplikacji — bez zgody przypomnienia nie przyjdą.",
+                                  ft.Icons.NOTIFICATIONS_OFF, utils.KOLOR_STATUS["warning"])
+        self.opis_zgody.value, self.ikona_zgody.icon, self.ikona_zgody.color = opis, ikona, kolor
+        self.btn_zgody.visible = zgoda is False
+        try:
+            self.wiersz_zgody.update()
+        except RuntimeError:
+            return  # Ustawienia zamknięte, zanim telefon odpowiedział — nie ma czego odświeżać.
+        except Exception:
+            log.polkniety("odświeżenie zgody na powiadomienia w Ustawieniach")
+
+    def _przelacz_powiadomienia(self, e=None):
+        db.zapisz_powiadomienia_telefonu(bool(self.e_powiadomienia.value))
+        self._page.run_task(self._po_przelaczeniu_powiadomien)
+
+    async def _po_przelaczeniu_powiadomien(self):
+        if self.e_powiadomienia.value:
+            await utils.popros_o_zgode(self._page)
+        await utils.zaplanuj_powiadomienia(self._page, self.state)
+        await self._odswiez_zgode()
+
+    def _zmien_powiadomienia(self, e=None):
+        db.zapisz_godzine_powiadomien(self.e_godzina_powiadomien.value)
+        db.zapisz_rodzaje_powiadomien([k for k, pole in self.e_rodzaje_powiadomien.items() if pole.value])
+        utils.zaplanuj_powiadomienia_w_tle(self._page, self.state)
+
+    async def _zezwol_na_powiadomienia(self, e=None):
+        await utils.popros_o_zgode(self._page)
+        await self._odswiez_zgode()
+
+    async def _probne_powiadomienie(self, e=None):
+        wynik = await utils.wyslij_probne_powiadomienie(self._page)
+        if wynik == "wyslane":
+            utils.pokaz_komunikat(self._page, "Wysłane — powiadomienie powinno pojawić się u góry ekranu.")
+        elif wynik == "bez_zgody":
+            utils.pokaz_komunikat(self._page, "Telefon nie pozwala aplikacji pokazywać powiadomień — zezwól "
+                                              "w ustawieniach telefonu.", utils.KOLOR_STATUS["warning"])
+        else:
+            utils.pokaz_komunikat(self._page, "Nie udało się wysłać powiadomienia — szczegóły w Dzienniku błędów.",
+                                  utils.KOLOR_STATUS["error"])
+        await self._odswiez_zgode()
 
     # ================= KOPIA ZAPASOWA =================
 

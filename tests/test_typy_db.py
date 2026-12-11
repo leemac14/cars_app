@@ -76,6 +76,7 @@ WYWOLANIA = {
                                  {"id": 2, "strefa": "Przód", "typ": db.TYP_ZDJECIA_PO, "porzadek": 20260201}],),
     "parsuj_zapytanie_kwotowe": lambda k: ("powyżej 100 zł",),
     "parsuj_zapytanie_datowe": lambda k: ("marzec 2026",),
+    "plan_powiadomien_telefonu": lambda k: (),
     "pobierz_budzety": lambda k: (k["id"]["auto_id"],),
     "pobierz_checklisty": lambda k: (k["id"]["auto_id"],),
     "pobierz_czesci_do_zuzycia": lambda k: (k["id"]["auto_id"],),

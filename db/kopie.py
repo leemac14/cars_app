@@ -34,8 +34,8 @@ from .stale import (
 from .pamiec import z_pamieci
 from .polaczenie import polacz_baze
 from .ustawienia import (
-    PRZEDROSTEK_USTAWIEN_KALENDARZA, PRZEDROSTEK_USTAWIEN_NOWOSCI, pobierz_ustawienie, usun_ustawienie,
-    zapisz_ustawienie,
+    PRZEDROSTEK_USTAWIEN_KALENDARZA, PRZEDROSTEK_USTAWIEN_NOWOSCI, PRZEDROSTEK_USTAWIEN_POWIADOMIEN,
+    pobierz_ustawienie, usun_ustawienie, zapisz_ustawienie,
 )
 
 
@@ -625,11 +625,11 @@ def wykonaj_kopie(wymus=False) -> dict[str, Any]:
 # Ten sam los czeka „Co nowego”: to, które wydania ten telefon już pokazał,
 # opisuje urządzenie, nie dane — kopia z drugiego telefonu pokazałaby nowości
 # jeszcze raz albo schowała te, których tu nikt nie widział (db/nowosci.py). Tak samo
-# to, co ten telefon wysłał do swojego kalendarza (db/kalendarz.py), i zakup Premium (konto
-# Google tego telefonu, db/premium.py).
+# to, co ten telefon wysłał do swojego kalendarza (db/kalendarz.py), zakup Premium (konto
+# Google tego telefonu, db/premium.py) i jego powiadomienia (db/plan_powiadomien.py).
 PRZEDROSTKI_USTAWIEN_URZADZENIA = (
     PRZEDROSTEK_USTAWIEN_KOPII, PRZEDROSTEK_USTAWIEN_NOWOSCI, PRZEDROSTEK_USTAWIEN_KALENDARZA,
-    PRZEDROSTEK_USTAWIEN_PREMIUM,
+    PRZEDROSTEK_USTAWIEN_PREMIUM, PRZEDROSTEK_USTAWIEN_POWIADOMIEN,
 )
 
 
@@ -640,9 +640,9 @@ def _warunek_ustawien_urzadzenia():
 
 
 def ustawienia_kopii_urzadzenia():
-    """Ustawienia urządzenia tej bazy (`kopia_*`, `nowosci_*`, `kalendarz_*`, `premium_*`) — do odłożenia
-    przed wczytaniem kopii. Pusty słownik, gdy bazy nie da się przeczytać
-    (wtedy nie ma czego chronić)."""
+    """Ustawienia urządzenia tej bazy (`kopia_*`, `nowosci_*`, `kalendarz_*`, `premium_*`,
+    `powiadomienia_telefonu_*`) — do odłożenia przed wczytaniem kopii. Pusty słownik, gdy bazy
+    nie da się przeczytać (wtedy nie ma czego chronić)."""
     warunek, parametry = _warunek_ustawien_urzadzenia()
     try:
         with polacz_baze() as conn:

@@ -47,6 +47,7 @@ from .kopie import *
 from .plik_pojazdu import *
 from .zaproszenia import *
 from .powiadomienia import *
+from .powiadomienia_telefonu import *
 from .przyszlosc import *
 from .kalendarz import *
 from .flota import *
@@ -100,6 +101,7 @@ from . import (
     plik_pojazdu,
     zaproszenia,
     powiadomienia,
+    powiadomienia_telefonu,
     przyszlosc,
     kalendarz,
     flota,
